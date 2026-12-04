@@ -41,11 +41,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add *_history.json
+          git add *_history.json upcoming_fixtures.json
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "Auto-update real-world results from TheSportsDB"
+            git commit -m "Auto-update real-world results and upcoming fixtures from TheSportsDB"
             # Second layer of defense: pull any changes pushed by another
             # run in the meantime before pushing ours, so a near-miss
             # doesn't still slip through the concurrency guard above.
