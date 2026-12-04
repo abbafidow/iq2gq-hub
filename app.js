@@ -109,6 +109,7 @@ const state = {
   },
   filters: { member: '', group: '', betType: '', year: '', odds: '', result: '', query: '' }, // Search-page-local
   realWorldGames: {}, // sport -> array of {date, home_team, away_team, home_score, away_score, ...}
+  upcoming: null, // upcoming_fixtures.json - next ~5 weeks of games per sport (see sportPlaysThisWeek)
   rankedEvents: {}, // sport -> array of {date, dateObj, event, results: [{position, status, name, ...}]}, oldest first
   presidentDialIndex: null, // Records page President/Benson dial - null until first touched, then persists across re-renders
 };
@@ -976,6 +977,16 @@ async function loadRealWorldGames() {
       state.rankedEvents[sport] = [];
     }
   }));
+  const fixturesLoad = (async () => {
+    try {
+      const res = await fetch(UPCOMING_FIXTURES_FILE, { cache: 'no-cache' });
+      state.upcoming = res.ok ? await res.json() : null;
+    } catch (error) {
+      // Missing or unreadable - every sport quietly falls back to its
+      // season dates (SPORT_SEASON_WINDOWS), exactly as before this file existed.
+      state.upcoming = null;
+    }
+  })();
   await Promise.all(entries.map(async ([sport, filename]) => {
     try {
       const res = await fetch(filename, { cache: 'no-cache' }); // revalidates with GitHub; only re-downloads files that changed
@@ -989,6 +1000,8 @@ async function loadRealWorldGames() {
       state.realWorldGames[sport] = [];
     }
   }));
+  await fixturesLoad;
+  warnUnmatchedFixtureTeams();
   // Real-world patterns depend on data that arrives after the initial
   // render, so re-render once loading settles (success or failure) to pick
   // them up - a no-op if the member is currently on a page that doesn't use
@@ -3917,6 +3930,7 @@ function pickAssistant(data) {
         <div class="flip-tile-grid">
           ${blendedPatterns.length ? blendedPatterns.map(item => flipTileHtml(item)).join('') : '<div class="pa-watch">Not enough data yet to identify a strong pattern.</div>'}
         </div>
+        ${weekSportsSummaryHtml()}
 
       </div>
 
@@ -4509,7 +4523,33 @@ function findStreakPatterns(games, sport, minLength = 5) {
   return patterns;
 }
 
-function findHomeAwayPatterns(games, sport, n = 12, minHits = 10) {
+// Home/away, scoring and margin trends (rule set 2026-12-03): a trend
+// starts at 5 of the last 6 games and grows for as long as the team keeps
+// it up - the LONGEST recent run that still qualifies is the one reported
+// ("15 of their last 17"). Up to 10 games it needs 5-in-6 form (83.3%+);
+// above 10 games it must stay at 88% or better. The usual rating bar
+// (WORTH_WATCHING_MIN_RATING) still applies on top, so a short 5-of-6 run
+// only shows once its rating reaches 6 - checked against results since
+// 2015 before choosing this, see the 2026-12-03 calibration notes.
+const TREND_MIN_GAMES = 6;
+const TREND_SHORT_RUN_MAX_GAMES = 10;
+const TREND_SHORT_RUN_RATE = 5 / 6;
+const TREND_LONG_RUN_RATE = 0.88;
+// hits: oldest -> newest. Returns { hits, n } for the longest qualifying
+// run ending at the most recent game, or null.
+function longestQualifyingRun(hits) {
+  let best = null;
+  let count = 0;
+  for (let n = 1; n <= hits.length; n++) {
+    if (hits[hits.length - n]) count += 1;
+    if (n < TREND_MIN_GAMES) continue;
+    const need = n <= TREND_SHORT_RUN_MAX_GAMES ? TREND_SHORT_RUN_RATE : TREND_LONG_RUN_RATE;
+    if (count / n >= need - 1e-9) best = { hits: count, n };
+  }
+  return best;
+}
+
+function findHomeAwayPatterns(games, sport) {
   const teams = new Set();
   games.forEach(g => { if (g.home_team) teams.add(g.home_team); if (g.away_team) teams.add(g.away_team); });
   const patterns = [];
@@ -4517,14 +4557,13 @@ function findHomeAwayPatterns(games, sport, n = 12, minHits = 10) {
     const log = realWorldTeamLog(games, team);
     if (!isRealWorldTeamCurrent(log)) return;
     [['home', 'at home'], ['away', 'away']].forEach(([venue, label]) => {
-      const venueGames = log.filter(g => g.venue === venue && g.for != null).slice(-n);
-      if (venueGames.length < n) return;
-      const wins = venueGames.filter(g => g.for > g.against).length;
-      if (wins >= minHits) {
+      const venueGames = log.filter(g => g.venue === venue && g.for != null && g.against != null);
+      const run = longestQualifyingRun(venueGames.map(g => g.for > g.against));
+      if (run) {
         patterns.push({
           sport, team, type: 'home_away', pick: team, betOption: `H2H (${label})`,
-          rationale: `${team} have won ${wins} of their last ${venueGames.length} ${label}.`,
-          rating: wilsonRating(wins, venueGames.length), fairOdds: fairOddsFromWinRate(wins, venueGames.length),
+          rationale: `${team} have won ${run.hits} of their last ${run.n} ${label}.`,
+          rating: wilsonRating(run.hits, run.n), fairOdds: fairOddsFromWinRate(run.hits, run.n),
         });
       }
     });
@@ -4557,7 +4596,7 @@ function scoringBetTypeLabel(sport) {
   return ['EPL', 'La Liga', 'NHL'].includes(sport) ? 'Total Goals' : 'Total Points';
 }
 
-function findScoringPatterns(games, sport, threshold, n = 12, minHits = 10) {
+function findScoringPatterns(games, sport, threshold) {
   if (threshold == null) return [];
   const teams = new Set();
   games.forEach(g => { if (g.home_team) teams.add(g.home_team); if (g.away_team) teams.add(g.away_team); });
@@ -4566,14 +4605,13 @@ function findScoringPatterns(games, sport, threshold, n = 12, minHits = 10) {
   teams.forEach(team => {
     const log = realWorldTeamLog(games, team);
     if (!isRealWorldTeamCurrent(log)) return;
-    const recent = log.filter(g => g.for != null).slice(-n);
-    if (recent.length < n) return;
-    const hits = recent.filter(g => g.for >= threshold).length;
-    if (hits >= minHits) {
+    const played = log.filter(g => g.for != null);
+    const run = longestQualifyingRun(played.map(g => g.for >= threshold));
+    if (run) {
       patterns.push({
         sport, team, type: 'scoring', pick: team, betOption: `${betTypeLabel} over ${threshold - 0.5}`,
-        rationale: `${team} have scored ${threshold}+ in ${hits} of their last ${recent.length} games.`,
-        rating: wilsonRating(hits, recent.length), fairOdds: fairOddsFromWinRate(hits, recent.length),
+        rationale: `${team} have scored ${threshold}+ in ${run.hits} of their last ${run.n} games.`,
+        rating: wilsonRating(run.hits, run.n), fairOdds: fairOddsFromWinRate(run.hits, run.n),
       });
     }
   });
@@ -4603,7 +4641,7 @@ function dynamicMarginThreshold(games, windowDays = 365, percentile = 70) {
   return margins[Math.floor(margins.length * percentile / 100)];
 }
 
-function findMarginPatterns(games, sport, threshold, n = 12, minHits = 8) {
+function findMarginPatterns(games, sport, threshold) {
   if (threshold == null) return [];
   const teams = new Set();
   games.forEach(g => { if (g.home_team) teams.add(g.home_team); if (g.away_team) teams.add(g.away_team); });
@@ -4611,14 +4649,13 @@ function findMarginPatterns(games, sport, threshold, n = 12, minHits = 8) {
   teams.forEach(team => {
     const log = realWorldTeamLog(games, team);
     if (!isRealWorldTeamCurrent(log)) return;
-    const recent = log.filter(g => g.for != null).slice(-n);
-    if (recent.length < n) return;
-    const hits = recent.filter(g => (g.for - g.against) >= threshold).length;
-    if (hits >= minHits) {
+    const played = log.filter(g => g.for != null && g.against != null);
+    const run = longestQualifyingRun(played.map(g => (g.for - g.against) >= threshold));
+    if (run) {
       patterns.push({
         sport, team, type: 'margin', pick: team, betOption: `Winning Margin over ${threshold - 0.5}`,
-        rationale: `${team} have won by ${threshold}+ points/goals in ${hits} of their last ${recent.length} games.`,
-        rating: wilsonRating(hits, recent.length), fairOdds: fairOddsFromWinRate(hits, recent.length),
+        rationale: `${team} have won by ${threshold}+ points/goals in ${run.hits} of their last ${run.n} games.`,
+        rating: wilsonRating(run.hits, run.n), fairOdds: fairOddsFromWinRate(run.hits, run.n),
       });
     }
   });
@@ -4938,12 +4975,212 @@ const SPORT_SEASON_WINDOWS = {
 function isSportInSeason(sport, now = new Date()) {
   const windows = SPORT_SEASON_WINDOWS[sport];
   if (!windows) return true;
+  // Compared as NZ calendar dates (picks and bets run on NZ time) - the
+  // window dates are NZ dates, and comparing them against the raw clock
+  // switched a sport on/off 12-13 hours late here.
+  const todayNz = todayUtcMidnight(now);
   return windows.some(([startStr, endStr]) => {
     const start = parseDMY(startStr);
     const end = parseDMY(endStr);
     if (!start || !end) return false;
-    return now >= start && now <= end;
+    return todayNz >= start && todayNz <= end;
   });
+}
+
+// ---------- This week's games (added 2026-12-03) ----------
+// The daily GitHub job saves the next ~5 weeks of fixtures per sport to
+// upcoming_fixtures.json (see scripts/update-sports-data.js). Worth
+// Watching only shows a sport - and, for real-world tiles, a team - that
+// actually has a game in the next THIS_WEEK_DAYS days, so byes, breaks,
+// off-seasons and weeks with no F1 race / golf event drop out without
+// anyone updating dates by hand.
+//
+// Fails safe in both directions:
+//  - no file, a file older than FIXTURES_MAX_AGE_DAYS (the job has stopped
+//    running), or a sport whose lookup failed (ok=false) -> that sport
+//    falls back to SPORT_SEASON_WINDOWS, as before;
+//  - a team that never appears in the sport's 5-week list (most likely a
+//    spelling the aliases don't cover yet) is judged at sport level rather
+//    than hidden - see warnUnmatchedFixtureTeams for spotting those.
+// All times in the file are UTC instants, so "the next 7 days" is the same
+// window in NZ time; NZ only matters when a date is SHOWN (nzDateLabel).
+const UPCOMING_FIXTURES_FILE = 'upcoming_fixtures.json';
+const THIS_WEEK_DAYS = 7;
+const FIXTURES_MAX_AGE_DAYS = 3;
+// A game that kicked off up to this long ago still counts (in progress).
+const FIXTURE_IN_PROGRESS_HOURS = 3;
+
+function fixturesFresh(now = new Date()) {
+  const generated = state.upcoming && state.upcoming.meta && Date.parse(state.upcoming.meta.generated_at);
+  if (!generated) return false;
+  return (now.getTime() - generated) / 86400000 <= FIXTURES_MAX_AGE_DAYS;
+}
+
+// The sport's full ~5-week fixture list, or null when it can't be trusted
+// (-> fall back to season dates).
+function sportFixtureList(sport, now = new Date()) {
+  if (!fixturesFresh(now)) return null;
+  const entry = state.upcoming.sports && state.upcoming.sports[sport];
+  if (!entry || !entry.ok || !Array.isArray(entry.games)) return null;
+  return entry.games;
+}
+
+function fixturesThisWeek(sport, now = new Date()) {
+  const list = sportFixtureList(sport, now);
+  if (!list) return null;
+  const from = now.getTime() - FIXTURE_IN_PROGRESS_HOURS * 3600000;
+  const to = now.getTime() + THIS_WEEK_DAYS * 86400000;
+  return list.filter(g => {
+    const t = Date.parse(g.kickoff);
+    return Number.isFinite(t) && t >= from && t <= to;
+  });
+}
+
+// Sports tracked by name anywhere in the Hub (fixtures, results or season
+// dates). A sport outside all three can't be judged, so it's let through.
+function isTrackedSport(sport) {
+  return Boolean(REAL_WORLD_SOURCES[sport] || RANKED_SOURCES[sport] || SPORT_SEASON_WINDOWS[sport]);
+}
+
+function sportPlaysThisWeek(sport, now = new Date()) {
+  const games = fixturesThisWeek(sport, now);
+  if (games === null) return isSportInSeason(sport, now);
+  return games.length > 0;
+}
+
+// Team-level check for two-team sports. F1/golf have no teams in the list,
+// so they're judged at sport level only.
+function teamPlaysThisWeek(sport, team, now = new Date()) {
+  if (!team || RANKED_SOURCES[sport]) return sportPlaysThisWeek(sport, now);
+  const list = sportFixtureList(sport, now);
+  if (list === null) return isSportInSeason(sport, now);
+  const involves = g => g.home_team === team || g.away_team === team;
+  if (!list.some(involves)) return sportPlaysThisWeek(sport, now); // unknown name - judge the sport, don't hide the team
+  return fixturesThisWeek(sport, now).some(involves);
+}
+
+// Real-world sports a syndicate/member option belongs to. Team options use
+// the Sport tags that team was actually picked under (an All Blacks
+// pattern is international rugby, not "any rugby union"); group-wide
+// options use the group's sports (GROUP_TO_POOLS).
+function optionSports(team, group) {
+  if (team) {
+    const tags = new Set(state.raw.filter(r => r.name === team && r.group === group).map(r => r.sport));
+    const sports = [...new Set([...tags].map(t => REAL_WORLD_SPORT_GROUPS[t]).filter(Boolean))];
+    if (sports.length) return sports;
+  }
+  return poolsForGroup(group).filter(isTrackedSport);
+}
+
+// Should a syndicate / your-pattern / red-flag option show this week?
+// Untracked sports (cricket, MMA...) can't be checked, so they stay.
+function optionPlaysThisWeek(option, now = new Date()) {
+  const sports = optionSports(option.team, option.sportLabel);
+  if (!sports.length) return true;
+  return sports.some(sport => teamPlaysThisWeek(sport, option.team, now));
+}
+
+// Console-only check for the first few days after a new season or a team
+// rename: fixture names with no match in that sport's results history.
+// Each one is a missing teamAliases entry in scripts/update-sports-data.js
+// (until it's added, that team is judged at sport level - never hidden).
+function warnUnmatchedFixtureTeams() {
+  if (!fixturesFresh()) return;
+  Object.keys(REAL_WORLD_SOURCES).forEach(sport => {
+    const list = sportFixtureList(sport);
+    const games = state.realWorldGames[sport] || [];
+    if (!list || !list.length || !games.length) return;
+    const known = new Set(games.flatMap(g => [g.home_team, g.away_team]));
+    const unknown = [...new Set(list.flatMap(g => [g.home_team, g.away_team]))].filter(n => n && !known.has(n));
+    if (unknown.length) console.warn(`Upcoming ${sport} fixtures name teams not in its results history (add to teamAliases?): ${unknown.join(', ')}`);
+  });
+}
+
+// Any date Pick Assistant shows is in NZ time (picks and bets run on it).
+// A fixture with no known kick-off time only has TheSportsDB's date, so
+// that date is shown as-is rather than shifted (midday UTC is already the
+// next morning in NZ, which would show the wrong day).
+function nzDateLabel(fixtureOrDate, opts = { weekday: 'short', day: 'numeric', month: 'short' }) {
+  if (fixtureOrDate && fixtureOrDate.time_known === false && fixtureOrDate.date) {
+    return new Date(`${fixtureOrDate.date}T00:00:00Z`).toLocaleDateString('en-NZ', { ...opts, timeZone: 'UTC' });
+  }
+  const when = fixtureOrDate && fixtureOrDate.kickoff ? fixtureOrDate.kickoff : fixtureOrDate;
+  return new Date(when).toLocaleDateString('en-NZ', { ...opts, timeZone: 'Pacific/Auckland' });
+}
+function nzDayKey(fixtureOrDate) {
+  return nzDateLabel(fixtureOrDate, { year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+
+// Small label on a Worth Watching tile: when its team (or, for F1/golf,
+// the next race/tournament) is on this week, in NZ time - "Plays Sat",
+// "Plays today", "Race Sun". Only shown when the fixture list actually
+// names the game; group-wide tiles (no single team) get no label.
+function tilePlaysLabel(tile, now = new Date()) {
+  const team = (tile.options && tile.options[0] && tile.options[0].team) || null;
+  const sports = isTrackedSport(tile.sportLabel) ? [tile.sportLabel] : optionSports(team, tile.sportLabel);
+  let next = null;
+  let nextSport = null;
+  sports.forEach(sport => {
+    const games = fixturesThisWeek(sport, now);
+    if (!games) return;
+    const ranked = Boolean(RANKED_SOURCES[sport]);
+    if (!ranked && !team) return;
+    const match = games.find(g => ranked || g.home_team === team || g.away_team === team);
+    if (match && (!next || match.kickoff < next.kickoff)) { next = match; nextSport = sport; }
+  });
+  if (!next) return null;
+  const today = nzDayKey(now) === nzDayKey(next);
+  const daysAway = (Date.parse(next.kickoff) - now.getTime()) / 86400000;
+  const when = today ? 'today'
+    : daysAway >= 6 ? nzDateLabel(next, { weekday: 'short', day: 'numeric', month: 'short' })
+      : nzDateLabel(next, { weekday: 'short' });
+  if (nextSport === 'Formula 1') return `Race ${when}`;
+  if (nextSport === 'PGA Tour') return `Final round ${when}`;
+  return `Plays ${when}`;
+}
+
+// The two lines under Worth Watching: which tracked sports have games this
+// week, and which are coming back soon (with when, in NZ time). A sport
+// with no usable fixture list is judged by its season dates, the same way
+// the tiles are.
+const WEEK_SUMMARY_SPORTS = () => [...Object.keys(REAL_WORLD_SOURCES), ...Object.keys(RANKED_SOURCES)];
+const BACK_SOON_MAX_DAYS = 120;
+function nextStartAfterThisWeek(sport, now = new Date()) {
+  const list = sportFixtureList(sport, now);
+  const weekEnd = now.getTime() + THIS_WEEK_DAYS * 86400000;
+  if (list) {
+    const g = list.find(x => Date.parse(x.kickoff) > weekEnd);
+    if (g) return { fixture: g, time: Date.parse(g.kickoff) };
+  }
+  const todayNz = todayUtcMidnight(now);
+  const starts = (SPORT_SEASON_WINDOWS[sport] || [])
+    .map(([startStr]) => parseDMY(startStr))
+    .filter(d => d && d > todayNz)
+    .sort((a, b) => a - b);
+  return starts.length ? { seasonStart: starts[0], time: starts[0].getTime() } : null;
+}
+function weekSportsSummary(now = new Date()) {
+  const playing = [];
+  const backSoon = [];
+  WEEK_SUMMARY_SPORTS().forEach(sport => {
+    if (sportPlaysThisWeek(sport, now)) { playing.push(sport); return; }
+    const next = nextStartAfterThisWeek(sport, now);
+    if (!next || (next.time - now.getTime()) / 86400000 > BACK_SOON_MAX_DAYS) return;
+    const within5Weeks = (next.time - now.getTime()) / 86400000 <= 35;
+    const label = next.fixture
+      ? nzDateLabel(next.fixture, within5Weeks ? { day: 'numeric', month: 'short' } : { month: 'short' })
+      : next.seasonStart.toLocaleDateString('en-NZ', { month: 'short', timeZone: 'UTC' }); // season dates are NZ dates already
+    backSoon.push({ sport, label, time: next.time });
+  });
+  backSoon.sort((a, b) => a.time - b.time);
+  return { playing, backSoon };
+}
+function weekSportsSummaryHtml(now = new Date()) {
+  const { playing, backSoon } = weekSportsSummary(now);
+  const lines = [];
+  if (playing.length) lines.push(`<p class="ww-week-line"><strong>Playing this week:</strong> ${playing.map(escapeHtml).join(', ')}</p>`);
+  if (backSoon.length) lines.push(`<p class="ww-week-line"><strong>Back soon:</strong> ${backSoon.map(b => `${escapeHtml(b.sport)} (${escapeHtml(b.label)})`).join(', ')}</p>`);
+  return lines.join('');
 }
 
 // Minimum rating for ANY Worth Watching tile (red-flag warnings aside).
@@ -4956,7 +5193,7 @@ const WORTH_WATCHING_MIN_RATING = 6;
 // which crowded out sports the syndicate doesn't usually follow, the
 // opposite of what Worth Watching is for (decided 2026-09-24).
 function realWorldPatternsForSport(sport, maxPerSport = 20) {
-  if (!isSportInSeason(sport)) return [];
+  if (!sportPlaysThisWeek(sport)) return [];
   let patterns = [];
   if (RANKED_SOURCES[sport]) {
     patterns = findRankedPatterns(state.rankedEvents[sport] || [], sport);
@@ -4970,7 +5207,12 @@ function realWorldPatternsForSport(sport, maxPerSport = 20) {
       ...findMarginPatterns(games, sport, dynamicMarginThreshold(games)),
     ];
   }
-  return selectDiverseByBetType(patterns.filter(p => p.rating >= WORTH_WATCHING_MIN_RATING), maxPerSport);
+  return selectDiverseByBetType(
+    patterns
+      .filter(p => p.rating >= WORTH_WATCHING_MIN_RATING)
+      .filter(p => teamPlaysThisWeek(sport, p.team)),
+    maxPerSport,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -5425,6 +5667,9 @@ const GROUP_TO_POOLS = {
   'Rugby Union': ['NPC', 'Super Rugby', 'Top 14', 'Rugby International'],
   'Super Rugby': ['Super Rugby'],
   Basketball: ['NBA'],
+  'Ice Hockey': ['NHL'],
+  'Motor Racing': ['Formula 1'],
+  Golf: ['PGA Tour'],
 };
 function poolsForGroup(group) {
   return GROUP_TO_POOLS[group] || [group];
@@ -5441,15 +5686,15 @@ function worthWatchingFocusList(yourPatterns, syndicatePatterns) {
   const memberOptions = [
     ...yourPatterns.map(item => syndicatePatternToOption(item, 'Your pattern', 'your')),
     ...syndicatePatterns.map(item => syndicatePatternToOption(item, 'Syndicate pattern', 'syndicate')),
-  ];
+  ].filter(opt => optionPlaysThisWeek(opt));
   const pools = {};
   [...Object.keys(REAL_WORLD_SOURCES), ...Object.keys(RANKED_SOURCES)].forEach(sport => {
     pools[sport] = realWorldPatternsForSport(sport).map(realWorldPatternToOption);
   });
   // NPC and AFL also draw on the syndicate's own history for that exact tag
   // (kept from the previous design) - still only shown if in season.
-  if (isSportInSeason('NPC')) pools.NPC.push(...focusSyndicateOptions('Rugby Union (NPC)', 'Rugby Union'));
-  if (isSportInSeason('AFL')) pools.AFL.push(...focusSyndicateOptions('AFL', 'AFL'));
+  if (sportPlaysThisWeek('NPC')) pools.NPC.push(...focusSyndicateOptions('Rugby Union (NPC)', 'Rugby Union').filter(o => teamPlaysThisWeek('NPC', o.team)));
+  if (sportPlaysThisWeek('AFL')) pools.AFL.push(...focusSyndicateOptions('AFL', 'AFL').filter(o => teamPlaysThisWeek('AFL', o.team)));
   // Member-driven options fold into the pool of the sport they belong to,
   // where that's unambiguous (unchanged from the previous design).
   memberOptions.forEach(opt => {
@@ -5502,7 +5747,7 @@ function worthWatchingFocusList(yourPatterns, syndicatePatterns) {
   // rating bar as everything else.
   const alreadyHasYourPattern = selected.some(t => t.hasYourPattern);
   if (!alreadyHasYourPattern) {
-    const yourPatternTiles = consolidateOptions(yourPatterns.map(item => syndicatePatternToOption(item, 'Your pattern', 'your')))
+    const yourPatternTiles = consolidateOptions(yourPatterns.map(item => syndicatePatternToOption(item, 'Your pattern', 'your')).filter(opt => optionPlaysThisWeek(opt)))
       .filter(t => t.rating >= WORTH_WATCHING_MIN_RATING)
       .filter(t => !isTileDismissed(dismissedMap, t.dismissKey))
       .sort((a, b) => b.rating - a.rating);
@@ -5517,7 +5762,8 @@ function worthWatchingFocusList(yourPatterns, syndicatePatterns) {
   const alreadyHasRedFlag = selected.some(t => t.isRedFlag);
   if (!alreadyHasRedFlag) {
     const redFlagRows = state.raw.filter(isRealPick).filter(r => r.win || r.loss);
-    const redFlagCandidates = redFlagCandidatePool(redFlagRows);
+    const redFlagCandidates = redFlagCandidatePool(redFlagRows)
+      .filter(c => optionPlaysThisWeek({ team: c.team || null, sportLabel: c.group }));
     if (redFlagCandidates.length) {
       const top = redFlagCandidates[0];
       const redFlagOption = syndicatePatternToOption({ ...top, group: top.group }, 'Track record', 'red-flag');
@@ -5532,6 +5778,7 @@ function worthWatchingFocusList(yourPatterns, syndicatePatterns) {
   }
 
   selected.sort((a, b) => b.rating - a.rating);
+  selected.forEach(t => { t.playsLabel = tilePlaysLabel(t); });
   return selected;
 }
 
@@ -5559,6 +5806,7 @@ function flipTileHtml(tile) {
         ${tile.isRedFlag ? `<span class="flip-redflag-icon" title="Confidently poor track record - not just an unlucky run">&#9888;</span>` : ''}
         <p class="flip-pick">${escapeHtml(tile.title)}</p>
         <p class="flip-sport">${escapeHtml(tile.sportLabel)}</p>
+        ${tile.playsLabel ? `<p class="flip-plays">${escapeHtml(tile.playsLabel)}</p>` : ''}
         <div class="flip-front-bottom">
           <button type="button" class="flip-remove-btn" data-dismiss-key="${dismissKeyAttr}" title="Hide this tile for a week">Remove</button>
           <span class="flip-rating">${tile.rating}/10</span>
