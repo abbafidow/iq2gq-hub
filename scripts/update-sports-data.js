@@ -510,6 +510,8 @@ async function updateSport(sport) {
     }
   }
 
+  recordUpcomingGames(sport, fetched, fetched.length > 0);
+
   const newGames = [];
   fetched.forEach((event) => {
     const row = toGameRow(event, sport);
@@ -716,8 +718,10 @@ async function updateRankedSport(sport) {
 
   const candidates = [];
   const entrantEvents = []; // Round 1 listings, golf only
+  const allSeasonEvents = []; // for upcoming_fixtures.json
   for (const season of sport.seasonFormats(currentYear)) {
     const events = await fetchSeason(sport.leagueId, season);
+    allSeasonEvents.push(...events);
     if (sport.entrantsEvent) {
       events.filter((e) => sport.entrantsEvent(e.strEvent) && e.dateEvent <= today)
         .forEach((e) => entrantEvents.push(e));
@@ -743,6 +747,7 @@ async function updateRankedSport(sport) {
       }
     });
   }
+  recordUpcomingEvents(sport, allSeasonEvents, allSeasonEvents.length > 0);
   console.log(`  ${candidates.length} finished event(s) not yet saved - fetching their results`);
 
   let added = 0;
@@ -837,6 +842,106 @@ async function updateRankedSport(sport) {
   console.log(`  added ${Math.max(added, 0)} event(s), file now has ${data.events.length} total`);
 }
 
+// ============================================================================
+// Upcoming fixtures (added 2026-12-03)
+// ============================================================================
+// The season lists fetched above already include games that haven't been
+// played yet, so the schedule comes for free - no extra API calls. Every
+// run saves the next UPCOMING_WINDOW_DAYS of games per sport to
+// upcoming_fixtures.json, which Pick Assistant uses to show only sports and
+// teams that actually have a game in the coming week (byes, international
+// breaks, off-seasons and weeks with no F1 race or golf event drop out on
+// their own). Team names go through the same aliases as the results, so
+// they match the history files exactly.
+//
+// "ok" per sport records whether its season lookups returned anything at
+// all this run. If a lookup failed, the Hub must NOT read an empty list as
+// "no games this week" - it falls back to its hand-kept season dates for
+// that sport instead.
+const UPCOMING_FILE = path.join(__dirname, '..', 'upcoming_fixtures.json');
+const UPCOMING_WINDOW_DAYS = 35;
+const upcoming = {};
+
+// TheSportsDB times are UTC. strTimestamp is the most reliable; failing
+// that, date + time; failing that, the date alone (marked time_known:
+// false - the Hub treats it as midday UTC, i.e. the same NZ date or the
+// one after, which is fine for a 7-day window).
+function kickoffOf(event) {
+  if (event.strTimestamp) {
+    const ts = String(event.strTimestamp).trim();
+    const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(ts) ? ts : `${ts}Z`;
+    if (!Number.isNaN(Date.parse(iso))) return { kickoff: new Date(iso).toISOString(), time_known: true };
+  }
+  const time = (event.strTime || '').match(/^\d\d:\d\d(:\d\d)?/);
+  if (event.dateEvent && time && time[0] !== '00:00:00' && time[0] !== '00:00') {
+    const iso = `${event.dateEvent}T${time[0].length === 5 ? `${time[0]}:00` : time[0]}Z`;
+    if (!Number.isNaN(Date.parse(iso))) return { kickoff: new Date(iso).toISOString(), time_known: true };
+  }
+  return { kickoff: `${event.dateEvent}T12:00:00.000Z`, time_known: false };
+}
+
+function upcomingWindow() {
+  const from = new Date(Date.now() - 86400000); // from yesterday (UTC), so nothing is missed across the date line
+  const to = new Date(Date.now() + UPCOMING_WINDOW_DAYS * 86400000);
+  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+}
+
+function recordUpcomingGames(sport, events, ok) {
+  const { from, to } = upcomingWindow();
+  const seen = new Set();
+  const games = [];
+  events.forEach((e) => {
+    if (!e.dateEvent || e.dateEvent < from || e.dateEvent > to) return;
+    if (e.strPostponed === 'yes') return;
+    if (e.intHomeScore !== null && e.intHomeScore !== undefined && e.intHomeScore !== '') return; // already played
+    if (sport.includeEvent && !sport.includeEvent(e)) return;
+    if (isBeforeRegularSeason(e.dateEvent, sport)) return;
+    const home = normalizeTeamName(e.strHomeTeam, sport.teamAliases, sport.teamNameTransform);
+    const away = normalizeTeamName(e.strAwayTeam, sport.teamAliases, sport.teamNameTransform);
+    const key = `${home}|${away}|${e.dateEvent}`; // a test listed under two leagues counts once
+    if (seen.has(key)) return;
+    seen.add(key);
+    games.push({ date: e.dateEvent, ...kickoffOf(e), home_team: home, away_team: away });
+  });
+  games.sort((a, b) => (a.kickoff < b.kickoff ? -1 : 1));
+  upcoming[sport.name] = { ok, games };
+  console.log(`  upcoming: ${games.length} game(s) in the next ${UPCOMING_WINDOW_DAYS} days${ok ? '' : ' (season lookup failed - Hub will use its season dates for this sport)'}`);
+}
+
+// F1 and golf: one entry per Grand Prix / tournament (its result event -
+// the race itself, or golf's final round), no teams.
+function recordUpcomingEvents(sport, events, ok) {
+  const { from, to } = upcomingWindow();
+  const seen = new Set();
+  const list = [];
+  events.forEach((e) => {
+    if (!e.dateEvent || e.dateEvent < from || e.dateEvent > to) return;
+    if (e.strPostponed === 'yes') return;
+    if (!sport.isResultEvent(e.strEvent)) return;
+    const name = sport.eventLabel(e.strEvent);
+    if (seen.has(`${name}|${e.dateEvent}`)) return;
+    seen.add(`${name}|${e.dateEvent}`);
+    list.push({ date: e.dateEvent, ...kickoffOf(e), event: name });
+  });
+  list.sort((a, b) => (a.kickoff < b.kickoff ? -1 : 1));
+  upcoming[sport.name] = { ok, games: list };
+  console.log(`  upcoming: ${list.length} event(s) in the next ${UPCOMING_WINDOW_DAYS} days${ok ? '' : ' (season lookup failed - Hub will use its season dates for this sport)'}`);
+}
+
+function writeUpcomingFixtures() {
+  const out = {
+    meta: {
+      generated_at: new Date().toISOString(),
+      window_days: UPCOMING_WINDOW_DAYS,
+      source: 'TheSportsDB API (season lists), via scripts/update-sports-data.js',
+      note: 'kickoff is UTC. ok=false means that sport\'s lookup failed this run - the Hub falls back to its season dates for it.',
+    },
+    sports: upcoming,
+  };
+  fs.writeFileSync(UPCOMING_FILE, JSON.stringify(out, null, 2) + '\n');
+  console.log(`\nWrote upcoming_fixtures.json (${Object.keys(upcoming).length} sports)`);
+}
+
 async function main() {
   for (const sport of SPORTS) {
     try {
@@ -852,6 +957,14 @@ async function main() {
     } catch (err) {
       console.error(`  ERROR updating ${sport.name}:`, err.message);
     }
+  }
+  // Written last, whatever happened above. A sport that errored before its
+  // season lookups simply has no entry, which the Hub treats the same as
+  // ok=false (season dates fallback).
+  try {
+    writeUpcomingFixtures();
+  } catch (err) {
+    console.error('  ERROR writing upcoming_fixtures.json:', err.message);
   }
 }
 
