@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at": "2026-12-08T17:31:41.042Z",
+    "generated_at": "2026-12-09T19:49:43.349Z",
     "window_days": 35,
     "source": "TheSportsDB API (season lists), via scripts/update-sports-data.js",
     "note": "kickoff is UTC. ok=false means that sport's lookup failed this run - the Hub falls back to its season dates for it."
@@ -1009,13 +1009,6 @@
       "ok": true,
       "games": [
         {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T19:00:00.000Z",
-          "time_known": true,
-          "home_team": "Rayo Vallecano",
-          "away_team": "Athletic Bilbao"
-        },
-        {
           "date": "2026-12-11",
           "kickoff": "2026-12-11T20:00:00.000Z",
           "time_known": true,
@@ -1456,76 +1449,6 @@
     "NHL": {
       "ok": true,
       "games": [
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "Ottawa Senators",
-          "away_team": "Anaheim Ducks"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "Florida Panthers",
-          "away_team": "Boston Bruins"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "Montreal Canadiens",
-          "away_team": "Vegas Golden Knights"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "Carolina Hurricanes",
-          "away_team": "New York Rangers"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "Winnipeg Jets",
-          "away_team": "Philadelphia Flyers"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T00:30:00.000Z",
-          "time_known": true,
-          "home_team": "Pittsburgh Penguins",
-          "away_team": "Chicago Blackhawks"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T01:00:00.000Z",
-          "time_known": true,
-          "home_team": "Calgary Flames",
-          "away_team": "Nashville Predators"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T01:00:00.000Z",
-          "time_known": true,
-          "home_team": "St. Louis Blues",
-          "away_team": "Colorado Avalanche"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T01:00:00.000Z",
-          "time_known": true,
-          "home_team": "Minnesota Wild",
-          "away_team": "Edmonton Oilers"
-        },
-        {
-          "date": "2026-12-09",
-          "kickoff": "2026-12-09T03:00:00.000Z",
-          "time_known": true,
-          "home_team": "San Jose Sharks",
-          "away_team": "Seattle Kraken"
-        },
         {
           "date": "2026-12-10",
           "kickoff": "2026-12-10T00:00:00.000Z",
@@ -3141,6 +3064,76 @@
           "kickoff": "2027-01-12T03:00:00.000Z",
           "time_known": true,
           "home_team": "Los Angeles Kings",
+          "away_team": "New York Rangers"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T00:00:00.000Z",
+          "time_known": true,
+          "home_team": "Washington Capitals",
+          "away_team": "Vegas Golden Knights"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T00:00:00.000Z",
+          "time_known": true,
+          "home_team": "Buffalo Sabres",
+          "away_team": "New Jersey Devils"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T00:00:00.000Z",
+          "time_known": true,
+          "home_team": "Pittsburgh Penguins",
+          "away_team": "Colorado Avalanche"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T00:00:00.000Z",
+          "time_known": true,
+          "home_team": "Boston Bruins",
+          "away_team": "Carolina Hurricanes"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T01:00:00.000Z",
+          "time_known": true,
+          "home_team": "Calgary Flames",
+          "away_team": "Columbus Blue Jackets"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T01:00:00.000Z",
+          "time_known": true,
+          "home_team": "Chicago Blackhawks",
+          "away_team": "Utah Mammoth"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T01:00:00.000Z",
+          "time_known": true,
+          "home_team": "Dallas Stars",
+          "away_team": "Ottawa Senators"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T01:00:00.000Z",
+          "time_known": true,
+          "home_team": "Nashville Predators",
+          "away_team": "Philadelphia Flyers"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T02:40:00.000Z",
+          "time_known": true,
+          "home_team": "Seattle Kraken",
+          "away_team": "Florida Panthers"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T03:00:00.000Z",
+          "time_known": true,
+          "home_team": "Anaheim Ducks",
           "away_team": "New York Rangers"
         }
       ]
@@ -4876,6 +4869,62 @@
           "time_known": true,
           "home_team": "Los Angeles Clippers",
           "away_team": "Los Angeles Lakers"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T00:30:00.000Z",
+          "time_known": true,
+          "home_team": "Miami Heat",
+          "away_team": "Brooklyn Nets"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T00:30:00.000Z",
+          "time_known": true,
+          "home_team": "Toronto Raptors",
+          "away_team": "Detroit Pistons"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T01:00:00.000Z",
+          "time_known": true,
+          "home_team": "Memphis Grizzlies",
+          "away_team": "Dallas Mavericks"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T01:00:00.000Z",
+          "time_known": true,
+          "home_team": "Milwaukee Bucks",
+          "away_team": "Denver Nuggets"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T01:00:00.000Z",
+          "time_known": true,
+          "home_team": "Philadelphia 76ers",
+          "away_team": "Washington Wizards"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T02:00:00.000Z",
+          "time_known": true,
+          "home_team": "Utah Jazz",
+          "away_team": "Chicago Bulls"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T03:00:00.000Z",
+          "time_known": true,
+          "home_team": "Portland Trail Blazers",
+          "away_team": "Orlando Magic"
+        },
+        {
+          "date": "2027-01-13",
+          "kickoff": "2027-01-13T04:00:00.000Z",
+          "time_known": true,
+          "home_team": "Golden State Warriors",
+          "away_team": "Sacramento Kings"
         }
       ]
     },
