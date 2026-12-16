@@ -1774,9 +1774,9 @@ function presidentialTeamsSection(currentSeasonRows) {
   ]);
 
   return `<section class="two standings-row">
-    <div class="panel standings-panel"><h3>Presidential race <span class="info-toggle" onclick="this.closest('h3').parentElement.querySelector('.info-detail').classList.toggle('expanded')" title="Scoring formula">&#9432;</span></h3><p class="muted small info-detail">Current season only. 0.5/win, -1/loss, +1.5 for a successful 3-pick MM, +/-3 for a $2+ win or loss.</p><div class="mini-table-wrap">${presTable}</div>${presidentialRows.some(r => r.needsCoinFlip) ? '<p class="muted small">\u00b9 Tied on every tiebreaker - needs a coin flip / wheel spin to resolve.</p>' : ''}</div>
+    <div class="panel standings-panel"><h3>Presidential race <span class="info-toggle" onclick="this.closest('h3').parentElement.querySelector('.info-detail').classList.toggle('expanded')" title="Scoring formula">&#9432;</span></h3><p class="muted small info-detail">Current season only. 0.5/win, -1/loss, +1.5 for a successful 3-pick MM, +/-3 for a $2+ win or loss.</p>${celebrationMirrorHtml(MIRROR.odds, true)}<div class="mini-table-wrap">${presTable}</div>${presidentialRows.some(r => r.needsCoinFlip) ? '<p class="muted small">\u00b9 Tied on every tiebreaker - needs a coin flip / wheel spin to resolve.</p>' : ''}</div>
     <div class="standings-col">
-      <div class="panel standings-panel"><h3>Teams competition</h3><div class="mini-table-wrap">${teamTable}</div><p class="muted small">* captain</p></div>
+      <div class="panel standings-panel"><h3>Teams competition</h3>${celebrationMirrorHtml(MIRROR.teams, true)}<div class="mini-table-wrap">${teamTable}</div><p class="muted small">* captain</p></div>
       ${teamQuarterFormPanel()}
     </div>
   </section>`;
@@ -1881,7 +1881,7 @@ function dashboard(data) {
     rank: i + 1, name: r.member, bet: r.name, betType: r.betType, sport: r.sport, odds: r.odds, result: r.result, year: r.year
   }));
   setTimeout(() => { const b = document.getElementById('agmBanner'); if (b) b.onclick = openAgmReport; }, 0);
-  return `${pageHeader}${agmBannerHtml()}${twoPlusBannerHtml()}${seasonHeading}
+  return `${pageHeader}${agmBannerHtml()}${celebrationsHtml(state.raw)}${seasonHeading}
 ${dashboardTiles(currentSeasonRows, previousSeasonToDateRows, roundCount)}
 ${presidentialTeamsSection(currentSeasonRows)}
 ${streaksAndFactsSection(state.raw)}
@@ -2003,7 +2003,7 @@ function members(data) {
   if (selected) return memberIntelligence(selected, data);
   bindMemberPicker();
   const rows = rank(sortRows(enrichMembers(aggregate(data, 'member'), data).filter(x => x.picks >= 1), 'membersPage'));
-  return `${memberPickerHtml()}<div class="panel"><h2>All members</h2>${table(rows, 'membersPage', memberCols())}</div>`;
+  return `${memberPickerHtml()}<div class="panel"><h2>All members</h2>${celebrationMirrorHtml(MIRROR.members)}${table(rows, 'membersPage', memberCols())}</div>`;
 }
 
 
@@ -3434,6 +3434,7 @@ function records(data) {
 
   const streaksSection = `<div class="panel standings-panel">
     <h3>Best winning streaks</h3>
+    ${celebrationMirrorHtml(MIRROR.winStreaks)}
     ${scopeToggle(
       [{ key: 'alltime', label: 'All-time' }, { key: 'current', label: cy || 'Current season' }],
       { alltime: streakMiniTable(bestStreaks(allTimeData)), current: streakMiniTable(bestStreaks(seasonData)) }
@@ -3441,6 +3442,7 @@ function records(data) {
   </div>`;
   const oddsSection = `<div class="panel standings-panel">
     <h3>Highest winning odds</h3>
+    ${celebrationMirrorHtml(MIRROR.recordOdds)}
     ${scopeToggle(
       [{ key: 'alltime', label: 'All-time' }, { key: 'current', label: cy || 'Current season' }],
       { alltime: oddsMiniTable(highOddsTop6(allTimeData)), current: oddsMiniTable(highOddsTop6(seasonData)) }
@@ -6512,6 +6514,7 @@ function dropPickFormHtml(data) {
   const dp = state.dropPick;
   const replacing = Boolean(dp.existingPick);
   return `${dropPickHeaderHtml()}
+    ${celebrationMirrorHtml(MIRROR.crashFor(dp.member))}
     ${replacing ? `<p class="muted small" style="color:var(--warn);">Replacing your ${escapeHtml(dp.existingPick.option)} pick - fill in the new one below.</p>` : ''}
 
     <label class="drop-pick-label">Pick</label>
@@ -7638,25 +7641,6 @@ function twoPlusWins(rows) {
   return rows.filter(r => r.win && isRealPick(r) && Number.isFinite(r.odds) && r.odds >= TWO_PLUS_ODDS);
 }
 
-// The most recent round with any result in it; the banner stays up until a
-// later round starts being resulted.
-function twoPlusBannerHtml() {
-  const dates = roundDatesSorted(state.raw);
-  const latest = dates[dates.length - 1];
-  if (!latest) return '';
-  const wins = twoPlusWins(state.raw.filter(r => r.date === latest)).sort((a, b) => b.odds - a.odds);
-  if (!wins.length) return '';
-  const cy = currentYear(state.raw);
-  const seasonWins = twoPlusWins(state.raw.filter(r => seasonEqual(r.year, cy))).sort(comparePickOrder);
-  const nthThisSeason = r => seasonWins.filter(x => x.member === r.member && comparePickOrder(x, r) <= 0).length;
-  const list = wins.map(r => `${escapeHtml(r.member)} landed ${escapeHtml(r.name)} @${r.odds.toFixed(2)}`).join(' · ');
-  const notes = wins.map(r => `${escapeHtml(r.member)}'s ${ordinal(nthThisSeason(r))} this season`).join(', ');
-  return `<div class="two-plus-banner">
-    <span class="two-plus-banner-icon" aria-hidden="true">🏆</span>
-    <div><b>$2+ winner${wins.length === 1 ? '' : 's'} · round of ${escapeHtml(latest)}</b><span>${list}</span><small>+3 Presidency points each · ${notes}</small></div>
-  </div>`;
-}
-
 function twoPlusClubRows(seasonData, allTimeData) {
   const season = twoPlusWins(seasonData);
   const all = twoPlusWins(allTimeData);
@@ -7685,6 +7669,7 @@ function twoPlusClubSectionHtml(seasonData, allTimeData, cy) {
   return `<div class="panel standings-panel two-plus-club">
     <h3>$2+ Club</h3>
     <p class="muted small">Winning picks at odds of $2.00 or more - each one is worth +3 Presidency points.</p>
+    ${celebrationMirrorHtml(MIRROR.odds)}
     <div class="mini-table-wrap">${tableHtml}</div>
   </div>`;
 }
@@ -8996,24 +8981,23 @@ function memberStreakRows(all) {
 
 function streaksPanelHtml(all) {
   const rows = memberStreakRows(all);
+  const warned = new Set(liveCelebrations(all).filter(c => celebrationKind(c) === 'crash').map(c => String(c.id).split('|')[1]));
   const chips = rows.map(r => {
     const cls = r.type === 'W' ? 'is-win' : r.type === 'L' ? 'is-loss' : '';
     const hot = r.type === 'W' && r.count >= 5 ? ' is-hot' : '';
     const badge = r.sr ? ' <span class="streak-badge sr" title="Syndicate record">SR</span>'
-      : r.ir ? ' <span class="streak-badge ir" title="Individual record">IR</span>' : '';
+      : r.ir ? ' <span class="streak-badge ir" title="Individual record">IR</span>'
+      : warned.has(r.member) ? ' <span class="streak-badge warn" title="3 crashes in a row - one more means a Stand Down">!</span>' : '';
     const best = badge;
     const when = !r.count ? '\u2013' : shortDateLabel(r.since);
-    return `<div class="streak-chip ${cls}${hot}${r.sr ? ' is-sr' : r.ir ? ' is-ir' : ''}"><div><b>${escapeHtml(r.member)}</b>${best}</div><div class="streak-val">${r.count ? r.type + r.count : '–'}</div><div class="streak-when">${escapeHtml(when)}</div></div>`;
+    return `<div class="streak-chip ${cls}${hot}${r.sr ? ' is-sr' : r.ir ? ' is-ir' : warned.has(r.member) ? ' is-warn' : ''}"><div><b>${escapeHtml(r.member)}</b>${best}</div><div class="streak-val">${r.count ? r.type + r.count : '–'}</div><div class="streak-when">${escapeHtml(when)}</div></div>`;
   }).join('');
-  const banners = rows.filter(r => r.sr || r.ir).map(r => r.sr
-    ? `<div class="streak-banner sr"><span class="streak-banner-icon" aria-hidden="true">\u{1F451}</span><div><b>Syndicate record!</b> ${escapeHtml(fullName(r.member))} has won ${r.count} straight, the longest winning run in IQ2GQ history (previous record ${r.syndicateBest}).</div></div>`
-    : `<div class="streak-banner ir"><span class="streak-banner-icon" aria-hidden="true">\u2B50</span><div><b>Individual record!</b> ${escapeHtml(fullName(r.member))} has won ${r.count} straight, beating their previous best of ${r.priorBest}.</div></div>`).join('');
   const win = longestStreakRecord(all, true);
   const loss = longestStreakRecord(all, false);
   const holder = rec => rec.streak ? `<strong>${rec.streak}</strong> \u2013 ${escapeHtml(rec.ranges.join(', '))}` : '\u2013';
   return `<div class="panel streaks-panel"><h2>Current streaks</h2>
-    <p class="muted small panel-sub">Live run and the date it started. IR = new individual record, SR = new syndicate record.</p>
-    ${banners}<div class="streak-grid">${chips}</div>
+    <p class="muted small panel-sub">Live run and the date it started. IR = new individual record, SR = new syndicate record, ! = one crash from a Stand Down.</p>
+    ${celebrationMirrorHtml(MIRROR.streaks, true)}<div class="streak-grid">${chips}</div>
     <div class="streak-holders"><div><span>Winning streak (longest)</span>${holder(win)}</div><div><span>Losing streak (longest)</span>${holder(loss)}</div></div></div>`;
 }
 
@@ -9336,3 +9320,342 @@ function factsPanelHtml(all) {
 function streaksAndFactsSection(all) {
   return `<section class="two standings-row streaks-facts-row">${streaksPanelHtml(all)}${factsPanelHtml(all)}</section>`;
 }
+
+// ---------- Celebrations strip (v8.4, Dec 2026) ----------
+// One place for every celebration message, shown on the Dashboard between
+// the page title and the "season | President" line. Replaces the $2+
+// banner (which stayed up until the next round was resulted) and the SR/IR
+// banners inside Current streaks (which stayed up for the whole streak).
+//
+// Each message is worked out from the feed on every load - nothing is
+// hand-entered. A message belongs to one resulted pick, team MM or round,
+// and has a fixed id. It shows for at most 24 hours:
+//   - the clock starts the first time this device sees the message (saved
+//     in the browser's localStorage), and
+//   - as a backstop, nothing shows for a round dated more than 5 days ago,
+//     so a member who opens the Hub after a long break doesn't see old news.
+// The Sheet has no "time the result was entered" stamp, so a shared clock
+// across all devices isn't possible without a change to Results.gs.
+const CELEBRATION_HOURS = 24;
+const CELEBRATION_ROUND_DAYS = 5;
+const CELEBRATION_SHOW = 3;          // more than this folds behind "Show N more"
+const CELEBRATION_COMPACT_FROM = 3;  // 3+ messages switch to compact one-line rows
+const CELEBRATION_SHOW_COMPACT = 4;  // compact rows shown before "Show N more"
+const CELEBRATION_STORE = 'iq2gq-celebrations-v1';
+const CAREER_WINS_STEP = 100;        // 100, 200, 300 ... career wins
+const CAREER_PICKS_STEP = 250;       // 250, 500, 750 ... career picks
+const SYNDICATE_WINS_STEP = 1000;    // 1,000, 2,000 ... syndicate wins
+const STREAK_MILESTONE_STEP = 5;     // 10, 15, 20 ... in a row
+const STREAK_MILESTONE_MIN = 10;
+const SEASON_BEST_MIN = 10;          // previous best season must be 10+ wins
+const PB_ODDS_MIN_WINS = 20;         // personal-best price needs a real history
+const CRASH_WARNING_RUN = 3;         // warning on the 3rd crash in a row (4 = Stand Down)
+
+function celebrationRecentDates(all, now) {
+  const dayMs = 86400000;
+  const dates = new Set();
+  all.forEach(r => {
+    if (!r.win && !r.loss) return;
+    const d = parseDMY(r.date);
+    if (!d) return;
+    const ageDays = (now - d.getTime()) / dayMs;
+    if (ageDays <= CELEBRATION_ROUND_DAYS + 1 && ageDays >= -2) dates.add(r.date);
+  });
+  return dates;
+}
+
+function celebrationMoney(n) {
+  return `$${Number(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+// Every celebration the feed supports for recent rounds, before the 24-hour
+// clock is applied. Returns [{ id, score, tone, icon, title, text, sub }].
+function celebrationCandidates(all, now = Date.now()) {
+  const recent = celebrationRecentDates(all, now);
+  if (!recent.size) return [];
+  const out = [];
+  const real = all.filter(isRealPick);
+  const cy = currentYear(all);
+  const name = code => `\u0001${code}\u0002`; // filled in by celebrationNames()
+  const roundLabel = date => escapeHtml(shortDateLabel(date));
+
+  // --- Syndicate-wide walk: total wins milestone and biggest price ever ---
+  const allSorted = real.slice().sort(comparePickOrder);
+  let syndicateWins = 0, syndicateBestOdds = 0;
+  const oddsByPick = new Map(); // key -> { kind, ... } (one banner per pick)
+  allSorted.forEach(p => {
+    if (!p.win) return;
+    syndicateWins += 1;
+    const isRecent = recent.has(p.date);
+    if (isRecent && syndicateWins % SYNDICATE_WINS_STEP === 0) {
+      out.push({ id: `syndwins|${syndicateWins}`, score: 80, tone: 'syndicate', icon: '\u{1F389}',
+        title: `${syndicateWins.toLocaleString()} syndicate wins`,
+        text: `All-time milestone, reached in the round of ${roundLabel(p.date)}.` });
+    }
+    if (Number.isFinite(p.odds)) {
+      if (isRecent && syndicateBestOdds > 0 && p.odds > syndicateBestOdds) {
+        oddsByPick.set(p.key, { score: 85, tone: 'syndicate', icon: '\u{1F451}',
+          title: `Record price \u00b7 ${name(p.member)}`,
+          text: `${escapeHtml(p.name)} @${p.odds.toFixed(2)}, biggest win in IQ2GQ history (was @${syndicateBestOdds.toFixed(2)}).` });
+      }
+      syndicateBestOdds = Math.max(syndicateBestOdds, p.odds);
+    }
+  });
+
+  // --- Member walks: career milestones, streaks, season best, best price ---
+  const runs = allWinRuns(all);
+  Object.entries(groupBy(all, 'member')).forEach(([member, rows]) => {
+    if (!TEAM_MAP[member]) return;
+    const picks = rows.slice().sort(comparePickOrder);
+    let wins = 0, resulted = 0, run = 0, runStart = '', bestDone = 0, bestOdds = 0, lossRun = 0;
+    const seasonWins = {};
+    let seasonBestFired = false;
+    picks.forEach(p => {
+      // A Stand Down row ends a losing run (same rule as Current streaks).
+      if (!isRealPick(p)) { lossRun = 0; return; }
+      if (!p.win && !p.loss) return;
+      resulted += 1;
+      const isRecent = recent.has(p.date);
+      const season = normalisedSeason(p.year);
+      if (isRecent && resulted % CAREER_PICKS_STEP === 0) {
+        out.push({ id: `picks|${member}|${resulted}`, score: 40, tone: 'gold', icon: '\u{1F3AF}',
+          title: `${name(member)} \u00b7 ${ordinal(resulted)} pick`,
+          text: `${resulted.toLocaleString()} picks for IQ2GQ.` });
+      }
+      if (p.loss) {
+        bestDone = Math.max(bestDone, run); run = 0;
+        lossRun += 1;
+        // Warning, not a celebration: 3 crashes in a row, one away from
+        // the 4-loss Stand Down.
+        if (isRecent && lossRun === CRASH_WARNING_RUN) {
+          out.push({ id: `crash|${member}|${p.date}`, score: 95, tone: 'warning', icon: '\u26A0\uFE0F',
+            title: `Heads up \u00b7 ${name(member)} ${lossRun} crashes in a row`,
+            text: `One more means a Stand Down.` });
+        }
+        return;
+      }
+      lossRun = 0;
+      // --- a win ---
+      wins += 1;
+      if (!run) runStart = p.date;
+      run += 1;
+      seasonWins[season] = (seasonWins[season] || 0) + 1;
+      if (!isRecent) {
+        if (Number.isFinite(p.odds)) bestOdds = Math.max(bestOdds, p.odds);
+        return;
+      }
+      if (wins % CAREER_WINS_STEP === 0) {
+        out.push({ id: `wins|${member}|${wins}`, score: 70, tone: 'gold', icon: '\u{1F4AF}',
+          title: `${name(member)} \u00b7 ${wins.toLocaleString()} career wins`,
+          text: `Brought up with ${escapeHtml(p.name)}${Number.isFinite(p.odds) ? ` @${p.odds.toFixed(2)}` : ''}.` });
+      }
+      // Winning streaks: SR beats every other run in syndicate history, IR
+      // beats the member's own best completed run (same rules as the
+      // Current streaks panel). Milestones of 10, 15, 20 ... otherwise.
+      const others = runs.filter(x => !(x.member === member && x.start === runStart));
+      const syndicateBest = Math.max(0, ...others.map(x => x.length));
+      if (run > syndicateBest) {
+        out.push({ id: `sr|${member}|${run}`, score: 100, tone: 'syndicate', icon: '\u{1F451}',
+          title: `SR \u00b7 ${name(member)} ${run} straight`,
+          text: `Longest winning run in IQ2GQ history (was ${syndicateBest}).` });
+      } else if (run > bestDone && run >= IR_MIN) {
+        out.push({ id: `ir|${member}|${run}`, score: 60, tone: 'gold', icon: '⭐',
+          title: `IR \u00b7 ${name(member)} ${run} straight`,
+          text: `New personal best (was ${bestDone}).` });
+      } else if (run >= STREAK_MILESTONE_MIN && run % STREAK_MILESTONE_STEP === 0) {
+        out.push({ id: `run|${member}|${run}`, score: 50, tone: 'gold', icon: '\u{1F525}',
+          title: `${name(member)} \u00b7 ${run} in a row`,
+          text: `${run} straight wins.` });
+      }
+      // Best-ever season: this season's wins just passed the member's best
+      // previous season (only once per season, on the win that passes it).
+      if (!seasonBestFired && seasonEqual(season, cy)) {
+        const prev = Object.entries(seasonWins).filter(([s]) => s !== season).map(([, n]) => n);
+        const prevBest = prev.length ? Math.max(...prev) : 0;
+        if (prevBest >= SEASON_BEST_MIN && seasonWins[season] === prevBest + 1) {
+          seasonBestFired = true;
+          out.push({ id: `season|${member}|${season}`, score: 55, tone: 'gold', icon: '\u{1F4C8}',
+            title: `${name(member)} \u00b7 best season ever`,
+            text: `${seasonWins[season]} wins in ${escapeHtml(season)} (was ${prevBest}).` });
+        }
+      }
+      // Price: personal best (with a real history behind it), else $2+.
+      if (Number.isFinite(p.odds)) {
+        if (!oddsByPick.has(p.key)) {
+          if (wins > PB_ODDS_MIN_WINS && p.odds >= TWO_PLUS_ODDS && p.odds > bestOdds) {
+            oddsByPick.set(p.key, { score: 45, tone: 'gold', icon: '\u{1F4B0}',
+              title: `${name(member)} \u00b7 personal best price`,
+              text: `${escapeHtml(p.name)} @${p.odds.toFixed(2)} (was @${bestOdds.toFixed(2)}). +3 Presidency points.` });
+          } else if (p.odds >= TWO_PLUS_ODDS) {
+            const nth = twoPlusWins(all.filter(r => r.member === member && seasonEqual(r.year, cy)))
+              .sort(comparePickOrder).filter(x => comparePickOrder(x, p) <= 0).length;
+            oddsByPick.set(p.key, { score: 30, tone: 'gold', icon: '\u{1F3C6}',
+              group: `twoplus|${p.date}`, date: p.date,
+              item: `${name(member)} ${escapeHtml(p.name)} @${p.odds.toFixed(2)}${seasonEqual(season, cy) && nth ? ` (${ordinal(nth)} this season)` : ''}` });
+          }
+        }
+        bestOdds = Math.max(bestOdds, p.odds);
+      }
+    });
+  });
+  oddsByPick.forEach((c, key) => out.push({ id: `odds|${key}`, ...c }));
+
+  // --- Team MMs landed (current season - teams change every year) ---
+  const seasonRows = all.filter(r => seasonEqual(r.year, cy));
+  const teamMM = [...computeTeamMM(seasonRows).values()];
+  const payoutOf = e => e.memberRows.reduce((s, r) => s + (r.mmReturn || 0), 0);
+  teamMM.filter(e => e.successful && recent.has(e.date)).forEach(e => {
+    const payout = payoutOf(e);
+    // Payouts are entered on one (captain's) row, so the single biggest
+    // MM Return on any row is the biggest payout on record.
+    const otherRows = all.filter(r => !(r.date === e.date && TEAM_MAP[r.member] === e.team));
+    const everBest = Math.max(0, ...otherRows.map(r => r.mmReturn || 0));
+    const seasonBest = Math.max(0, ...otherRows.filter(r => seasonEqual(r.year, cy)).map(r => r.mmReturn || 0));
+    const history = teamMM.filter(x => x.team === e.team).sort((a, b) => parseDMY(a.date) - parseDMY(b.date));
+    let inARow = 0;
+    for (let i = history.findIndex(x => x.date === e.date); i >= 0 && history[i].successful; i--) inARow += 1;
+    const legs = e.memberRows.map(r => `${escapeHtml(r.member)} ${escapeHtml(r.name)}`).join(' · ');
+    let title = `${escapeHtml(e.team)} landed their MM`, score = 35, icon = '\u{1F389}';
+    const notes = [];
+    if (payout > 0 && payout > everBest && everBest > 0) { title = `Record MM payout · ${escapeHtml(e.team)}`; score = 75; icon = '\u{1F4B8}'; notes.push(`biggest MM payout in IQ2GQ history (previous ${celebrationMoney(everBest)})`); }
+    else if (payout > 0 && payout > seasonBest && seasonBest > 0) { score = 48; notes.push(`biggest MM payout of ${escapeHtml(cy)}`); }
+    if (inARow >= 2) { score = Math.max(score, 46); notes.push(inARow === 2 ? 'back-to-back MMs' : `${inARow} MMs in a row`); }
+    if (score === 35) {
+      // A plain MM win - merged with the round's other plain MM wins.
+      out.push({ id: `mm|${e.date}|${e.team}`, score, tone: 'team', icon, group: `mm|${e.date}`, date: e.date,
+        team: e.team, payout, legs });
+      return;
+    }
+    out.push({ id: `mm|${e.date}|${e.team}`, score, tone: 'team', icon, title,
+      text: `${payout > 0 ? `${celebrationMoney(payout)} back` : 'Payout to come'} · round of ${roundLabel(e.date)} · ${legs}`,
+      sub: notes.length ? notes.join(' · ').replace(/^./, c => c.toUpperCase()) : '' });
+  });
+
+  // --- Perfect Round: every real pick in the round won ---
+  const roster = new Set(seasonRows.map(r => r.member).filter(m => TEAM_MAP[m]));
+  let perfectThisSeason = 0;
+  roundDatesSorted(seasonRows).forEach(date => {
+    const rows = seasonRows.filter(r => r.date === date);
+    const realRows = rows.filter(isRealPick);
+    const present = new Set(rows.map(r => r.member));
+    const perfect = realRows.length > 0 && [...roster].every(m => present.has(m)) && realRows.every(r => r.win);
+    if (!perfect) return;
+    perfectThisSeason += 1;
+    if (!recent.has(date)) return;
+    out.push({ id: `perfect|${date}`, score: 90, tone: 'team', icon: '\u{1F31F}',
+      title: 'Perfect Round',
+      text: `Every pick won, ${roundLabel(date)} \u00b7 ${ordinal(perfectThisSeason)} of ${escapeHtml(cy)}.` });
+  });
+
+  return out.sort((a, b) => b.score - a.score);
+}
+
+// The 24-hour clock. Reads and updates this device's "first seen" times;
+// if storage isn't available (private browsing etc.) the 5-day backstop
+// still applies.
+function celebrationsLive(candidates, now = Date.now()) {
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem(CELEBRATION_STORE) || '{}') || {}; } catch (e) { store = {}; }
+  const limit = CELEBRATION_HOURS * 3600000;
+  const live = candidates.filter(c => {
+    if (!store[c.id]) store[c.id] = now;
+    return now - store[c.id] < limit;
+  });
+  // Forget anything older than the backstop so the store stays small.
+  Object.keys(store).forEach(id => { if (now - store[id] > (CELEBRATION_ROUND_DAYS + 3) * 86400000) delete store[id]; });
+  try { localStorage.setItem(CELEBRATION_STORE, JSON.stringify(store)); } catch (e) { /* nothing to do */ }
+  return live;
+}
+
+// Merges grouped messages (a round's $2+ winners, a round's plain MM wins)
+// into one banner each. Done after the 24-hour clock, so every pick or MM
+// keeps its own clock and drops out of the banner on its own.
+function celebrationsMerge(live) {
+  const out = [], groups = new Map();
+  live.forEach(c => {
+    if (!c.group) { out.push(c); return; }
+    if (!groups.has(c.group)) { groups.set(c.group, []); out.push({ groupKey: c.group }); }
+    groups.get(c.group).push(c);
+  });
+  const back = x => x.payout > 0 ? `${celebrationMoney(x.payout)} back` : 'payout to come';
+  return out.map(c => {
+    if (!c.groupKey) return c;
+    const list = groups.get(c.groupKey), first = list[0];
+    const round = escapeHtml(shortDateLabel(first.date));
+    if (c.groupKey.startsWith('twoplus|')) {
+      return { ...first, title: `$2+ winner${list.length === 1 ? '' : 's'} · ${round}`,
+        text: list.map(x => x.item).join(' · '), sub: `+3 Presidency points${list.length === 1 ? '' : ' each'}` };
+    }
+    if (list.length === 1) {
+      const t = back(first);
+      return { ...first, title: `${escapeHtml(first.team)} MM landed · ${round}`, text: t.charAt(0).toUpperCase() + t.slice(1), sub: first.legs };
+    }
+    return { ...first, title: `${list.length} MMs landed · ${round}`, text: list.map(x => `${escapeHtml(x.team)} ${back(x)}`).join(' · ') };
+  });
+}
+
+// Live, merged messages for this load. Worked out once per minute per feed
+// (the strip and every section copy share it), rather than on each call.
+let celebrationsMemo = { raw: null, minute: -1, live: [] };
+function liveCelebrations(all = state.raw) {
+  const minute = Math.floor(Date.now() / 60000);
+  if (celebrationsMemo.raw !== all || celebrationsMemo.minute !== minute) {
+    celebrationsMemo = { raw: all, minute, live: celebrationsMerge(celebrationsLive(celebrationCandidates(all))) };
+  }
+  return celebrationsMemo.live;
+}
+
+// Dashboard: member initials (AF), to keep messages tight. Records, Stats
+// and Drop a Pick have more room, so they show full names.
+function celebrationNames(html, initials) {
+  return String(html || '').replace(/\u0001([A-Z]{2})\u0002/g, (m, code) => initials ? code : escapeHtml(fullName(code)));
+}
+
+function celebrationKind(c) {
+  return String(c.id || '').split('|')[0];
+}
+
+// Full size for one or two messages. Three or more switch to compact
+// one-line rows (tap a row to read it in full), so the strip stays small.
+function celebrationsHtml(all) {
+  const live = liveCelebrations(all);
+  if (!live.length) return '';
+  const compact = live.length >= CELEBRATION_COMPACT_FROM;
+  const n = h => celebrationNames(h, true);
+  const item = (c, i) => `<div class="celebration tone-${c.tone}"${compact ? ` data-celebration-row="${i}" role="button" tabindex="0"` : ''}><span class="celebration-icon" aria-hidden="true">${c.icon}</span><div><b>${n(c.title)}</b><span>${n(c.text)}</span>${c.sub ? `<small>${n(c.sub)}</small>` : ''}</div></div>`;
+  const limit = compact ? CELEBRATION_SHOW_COMPACT : CELEBRATION_SHOW;
+  const open = !!state.celebrationsOpen;
+  const shown = open ? live : live.slice(0, limit);
+  const hidden = live.length - limit;
+  setTimeout(() => {
+    const b = document.getElementById('celebrationsMore');
+    if (b) b.onclick = () => { state.celebrationsOpen = !state.celebrationsOpen; render(); };
+    document.querySelectorAll('[data-celebration-row]').forEach(row => {
+      const toggle = () => row.classList.toggle('is-open');
+      row.onclick = toggle;
+      row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+    });
+  }, 0);
+  return `<div class="celebrations${compact ? ' is-compact' : ''}" aria-label="Celebrations and warnings">${shown.map(item).join('')}${hidden > 0
+    ? `<button type="button" class="celebrations-more" id="celebrationsMore">${open ? 'Show fewer' : `Show ${hidden} more`}</button>` : ''}</div>`;
+}
+
+// Small copies of the live messages inside the section they relate to
+// (like the IR/SR badges on Current streaks). Same 24-hour clock as the
+// Dashboard strip, so a copy disappears at the same time.
+function celebrationMirrorHtml(test, initials = false) {
+  const list = liveCelebrations().filter(test);
+  if (!list.length) return '';
+  const n = h => celebrationNames(h, initials);
+  return `<div class="celebration-mirror${initials ? ' is-tight' : ''}">${list.map(c => `<div class="celebration-mirror-item tone-${c.tone}"><span aria-hidden="true">${c.icon}</span><span><b>${n(c.title)}</b> ${n(c.text)}</span></div>`).join('')}</div>`;
+}
+
+const MIRROR = {
+  streaks: c => ['sr', 'ir', 'run', 'crash'].includes(celebrationKind(c)),
+  winStreaks: c => ['sr', 'ir', 'run'].includes(celebrationKind(c)),
+  odds: c => celebrationKind(c) === 'odds',
+  recordOdds: c => celebrationKind(c) === 'odds' && c.tone === 'syndicate',
+  teams: c => ['mm', 'perfect'].includes(celebrationKind(c)),
+  members: c => ['wins', 'picks', 'season', 'syndwins'].includes(celebrationKind(c)),
+  crashFor: member => c => celebrationKind(c) === 'crash' && String(c.id).split('|')[1] === member,
+};
