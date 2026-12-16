@@ -9515,20 +9515,21 @@ function celebrationCandidates(all, now = Date.now()) {
     let inARow = 0;
     for (let i = history.findIndex(x => x.date === e.date); i >= 0 && history[i].successful; i--) inARow += 1;
     const legs = e.memberRows.map(r => `${escapeHtml(r.member)} ${escapeHtml(r.name)}`).join(' · ');
-    let title = `${escapeHtml(e.team)} landed their MM`, score = 35, icon = '\u{1F389}';
-    const notes = [];
-    if (payout > 0 && payout > everBest && everBest > 0) { title = `Record MM payout · ${escapeHtml(e.team)}`; score = 75; icon = '\u{1F4B8}'; notes.push(`biggest MM payout in IQ2GQ history (previous ${celebrationMoney(everBest)})`); }
-    else if (payout > 0 && payout > seasonBest && seasonBest > 0) { score = 48; notes.push(`biggest MM payout of ${escapeHtml(cy)}`); }
-    if (inARow >= 2) { score = Math.max(score, 46); notes.push(inARow === 2 ? 'back-to-back MMs' : `${inARow} MMs in a row`); }
-    if (score === 35) {
-      // A plain MM win - merged with the round's other plain MM wins.
-      out.push({ id: `mm|${e.date}|${e.team}`, score, tone: 'team', icon, group: `mm|${e.date}`, date: e.date,
-        team: e.team, payout, legs });
+    // A record payout (biggest in IQ2GQ history) gets its own message.
+    if (payout > 0 && payout > everBest && everBest > 0) {
+      out.push({ id: `mmrecord|${e.date}|${e.team}`, score: 75, tone: 'syndicate', icon: '\u{1F4B8}',
+        title: `Record MM payout · ${escapeHtml(e.team)}`,
+        text: `${celebrationMoney(payout)} back, ${roundLabel(e.date)} (was ${celebrationMoney(everBest)}).`, sub: legs });
       return;
     }
-    out.push({ id: `mm|${e.date}|${e.team}`, score, tone: 'team', icon, title,
-      text: `${payout > 0 ? `${celebrationMoney(payout)} back` : 'Payout to come'} · round of ${roundLabel(e.date)} · ${legs}`,
-      sub: notes.length ? notes.join(' · ').replace(/^./, c => c.toUpperCase()) : '' });
+    // Every other MM win in the round shares one message, with each team's
+    // note (season's biggest payout, back-to-back ...) shown inline.
+    let score = 35;
+    const notes = [];
+    if (payout > 0 && payout > seasonBest && seasonBest > 0) { score = 48; notes.push('season best'); }
+    if (inARow >= 2) { score = Math.max(score, 46); notes.push(inARow === 2 ? 'back-to-back' : `${inARow} in a row`); }
+    out.push({ id: `mm|${e.date}|${e.team}`, score, tone: 'team', icon: '\u{1F389}', group: `mm|${e.date}`, date: e.date,
+      team: e.team, payout, legs, notes });
   });
 
   // --- Perfect Round: every real pick in the round won ---
@@ -9577,7 +9578,7 @@ function celebrationsMerge(live) {
     if (!groups.has(c.group)) { groups.set(c.group, []); out.push({ groupKey: c.group }); }
     groups.get(c.group).push(c);
   });
-  const back = x => x.payout > 0 ? `${celebrationMoney(x.payout)} back` : 'payout to come';
+  const back = x => `${x.payout > 0 ? `${celebrationMoney(x.payout)} back` : 'payout to come'}${x.notes && x.notes.length ? ` (${x.notes.join(', ')})` : ''}`;
   return out.map(c => {
     if (!c.groupKey) return c;
     const list = groups.get(c.groupKey), first = list[0];
@@ -9590,8 +9591,8 @@ function celebrationsMerge(live) {
       const t = back(first);
       return { ...first, title: `${escapeHtml(first.team)} MM landed · ${round}`, text: t.charAt(0).toUpperCase() + t.slice(1), sub: first.legs };
     }
-    return { ...first, title: `${list.length} MMs landed · ${round}`, text: list.map(x => `${escapeHtml(x.team)} ${back(x)}`).join(' · ') };
-  });
+    return { ...first, score: Math.max(...list.map(x => x.score)), title: `${list.length} MMs landed · ${round}`, text: list.map(x => `${escapeHtml(x.team)} ${back(x)}`).join(' · ') };
+  }).sort((a, b) => b.score - a.score);
 }
 
 // Live, merged messages for this load. Worked out once per minute per feed
@@ -9655,7 +9656,7 @@ const MIRROR = {
   winStreaks: c => ['sr', 'ir', 'run'].includes(celebrationKind(c)),
   odds: c => celebrationKind(c) === 'odds',
   recordOdds: c => celebrationKind(c) === 'odds' && c.tone === 'syndicate',
-  teams: c => ['mm', 'perfect'].includes(celebrationKind(c)),
+  teams: c => ['mm', 'mmrecord', 'perfect'].includes(celebrationKind(c)),
   members: c => ['wins', 'picks', 'season', 'syndwins'].includes(celebrationKind(c)),
   crashFor: member => c => celebrationKind(c) === 'crash' && String(c.id).split('|')[1] === member,
 };
