@@ -1,3 +1,41 @@
+## v8.7 changes (includes v8.4, v8.5 and v8.6)
+
+**Dashboard - celebrations and warnings strip (between the Dashboard title and the "season | President" line)**
+- **One place for all celebration messages.** They are worked out from the live Sheet each time the Hub opens. Nothing is entered by hand.
+- **New messages:**
+  - **Career wins:** a member reaches 100, 200, 300 ... wins.
+  - **Career picks:** a member reaches 250, 500, 750 ... resulted picks.
+  - **Syndicate wins:** the syndicate reaches 1,000, 2,000 ... wins all-time.
+  - **Streak milestone:** 10, 15, 20 ... wins in a row (when it is not already an IR or SR).
+  - **Best season ever:** a member passes the win total of their best previous season (that season must have 10+ wins).
+  - **Record price:** the biggest winning odds in IQ2GQ history.
+  - **Personal best price:** a member's biggest winning odds ever ($2.00+, after 20+ career wins).
+  - **MM landed:** a team's multi won, with the payout when it is entered. Extra notes for back-to-back MMs, the season's biggest payout and a record payout. All plain MM wins in a round share one message.
+  - **Perfect Round:** every pick in the round won.
+- **Moved into the strip:** the IR and SR streak banners (previously above the Current streaks tiles, up for the whole streak) and the $2+ winners banner (previously up until the next round was resulted). All $2+ winners in a round share one message.
+- **Warning - 3 crashes in a row:** shown in red when a member's own pick loses for the 3rd time in a row ("One more means a Stand Down"). Picks with no result do not break the run. A Stand Down resets the run, the same as the fine rule.
+- **Shows for 24 hours at most.** The clock starts the first time each device shows the message (saved in the browser). As a backup, nothing shows for a round dated more than 5 days ago. The Sheet does not record when a result was entered, so one shared clock for all devices would need a change to Results.gs.
+- **Order:** most important first. The crash warning is always near the top, so it is never hidden.
+- **Size:** 1 or 2 messages show at full size. 3 or more show as thin one-line rows (tap a row to read it in full). 4 rows show, then a "Show N more" button.
+- **Dashboard messages use member initials** (for example "IR · AF 9 straight") to keep them short. Records, Stats and Drop a Pick have more space and use full names.
+
+**Copies in the related sections** (same 24-hour clock, so they go at the same time)
+- **Dashboard › Current streaks:** streak records, streak milestones and the crash warning. The member's tile also gets a red **!** badge, like the IR and SR badges.
+- **Dashboard › Presidential race:** $2+ winners, personal best and record prices (+3 points each).
+- **Dashboard › Teams competition:** MMs landed, record payouts and Perfect Rounds.
+- **Records › Best winning streaks:** streak records and milestones.
+- **Records › Highest winning odds:** record price.
+- **Records › $2+ Club:** $2+ winners, personal best and record prices.
+- **Stats › All members:** career wins and picks, best season ever and syndicate wins.
+- **Drop a Pick:** the crash warning, shown only to that member while they enter their pick.
+
+**Settings (top of the celebrations block in app.js)**
+- CELEBRATION_HOURS (24), CELEBRATION_ROUND_DAYS (5), CAREER_WINS_STEP (100), CAREER_PICKS_STEP (250), SYNDICATE_WINS_STEP (1000), STREAK_MILESTONE_MIN (10), SEASON_BEST_MIN (10), PB_ODDS_MIN_WINS (20), CRASH_WARNING_RUN (3), CELEBRATION_COMPACT_FROM (3).
+
+**Housekeeping**
+- No Sheet or Apps Script changes. Code.gs untouched.
+- Footer version updated to v8.7.
+
 ## v8.3 changes
 
 **Dashboard**
