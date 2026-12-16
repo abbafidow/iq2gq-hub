@@ -1,4 +1,14 @@
-## v8.7 changes (includes v8.4, v8.5 and v8.6)
+##v8.8 changes##
+
+Dashboard - MM messages made consistent
+
+All MM wins in a round now share one message, for example "3 MMs landed · 11 Dec · Team One $36.70 back (back-to-back) · Team Two $48.95 back · Team Four $70.56 back".
+Each team's note now shows inline in brackets (season best, back-to-back, 3 in a row). Before, a team with a note got its own longer message and the note was hidden in the compact rows. A team with no note got the short format, so the messages looked different.
+A record payout (biggest in IQ2GQ history) still gets its own purple message.
+
+Housekeeping
+
+Footer version updated to v8.8.## v8.7 changes (includes v8.4, v8.5 and v8.6)
 
 **Dashboard - celebrations and warnings strip (between the Dashboard title and the "season | President" line)**
 - **One place for all celebration messages.** They are worked out from the live Sheet each time the Hub opens. Nothing is entered by hand.
