@@ -3250,6 +3250,8 @@ function recordFlipTilesHtml(seasonData, allTimeData, cy) {
     // Moved here from Dashboard (Oct 2026). Front = this season's count,
     // back = the syndicate year with the most Perfect Rounds.
     recordRibbonTile('good', 'Perfect Rounds', perfectRoundSeasonParts(perfectRoundCount(seasonData)), perfectRoundBestParts(perfectRoundBestSeason(allTimeData)), false, cy),
+    // Sole Survivor (v9.0) - all-time on both faces, see soleSurvivorTile().
+    soleSurvivorTile(allTimeData),
     // Static - IMs aren't tracked in the Sheet, so this is a manually
     // maintained figure rather than something computed from the data, and
     // it's inherently a one-off (there's no "this season's IM Winnings"
@@ -3378,6 +3380,70 @@ items.push(['Longest winning streak', winStreak.streak ? `${winStreak.streak} - 
   }
   const scopeClass = scope === 'current' ? 'record-gold-current' : 'record-gold-alltime';
   return `<div class="panel"><h2>${escapeHtml(title)}</h2><div class="record-list">${items.map(([label, value]) => `<div class="record-shield ${scopeClass}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</div></div>`;
+}
+// ---------- Sole Survivor (v9.0, Dec 2026) ----------
+// A round where exactly ONE member's pick won and every other resulted pick
+// lost. Rounds are keyed on the parsed date (not the raw string) so
+// "7/11/2014" and "07/11/2014" land in the same round, and a round only
+// counts once every real pick in it has a result - a live round with one
+// early Yes and the rest still pending is never flagged. Minimum field of
+// 3 picks so a tiny early-days round can't qualify by accident.
+function soleSurvivorRounds(data) {
+  const byDay = {};
+  data.forEach(r => {
+    const d = parseDMY(r.date);
+    if (!d) return;
+    const k = d.getTime();
+    (byDay[k] = byDay[k] || []).push(r);
+  });
+  const out = [];
+  Object.entries(byDay).forEach(([k, picks]) => {
+    if (picks.length < 3 || !picks.every(p => p.win || p.loss)) return;
+    const wins = picks.filter(p => p.win);
+    if (wins.length !== 1) return;
+    out.push({ member: wins[0].member, date: new Date(Number(k)), field: picks.length });
+  });
+  return out.sort((a, b) => b.date - a.date); // newest first
+}
+function soleSurvivorDate(d, shortYear) {
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const yy = shortYear ? String(d.getUTCFullYear()).slice(-2) : d.getUTCFullYear();
+  return `${dd}/${mm}/${yy}`;
+}
+// Front = the Sole Survivor from the biggest field (earliest wins a tie, as
+// the first to set it); back = every Sole Survivor with initials and date.
+// All-time on both faces - there isn't a meaningful "this season" version
+// of something that last happened in 2019. One tight column on the back so
+// all entries fit the phone-size tile (172px tall, half-width).
+function soleSurvivorTile(data) {
+  const list = soleSurvivorRounds(data);
+  const icon = `<svg width="21" height="21" viewBox="0 0 24 24" class="record-icon" aria-hidden="true"><path d="${RECORD_TROPHY_PATH}" fill="currentColor"/></svg>`;
+  let main = 'None yet';
+  let detail = 'Only winner in a round';
+  if (list.length) {
+    const top = list.reduce((best, r) => (r.field > best.field || (r.field === best.field && r.date < best.date)) ? r : best);
+    main = `${top.member} - sole survivor from ${top.field} member MM`;
+    detail = soleSurvivorDate(top.date, false);
+  }
+  const front = `<div class="record-ribbon-shape">${icon}
+    <p class="record-tile-label">Sole Survivor</p>
+    <p class="record-ribbon-main">${escapeHtml(main)}</p>
+    <p class="record-ribbon-detail">${escapeHtml(detail)}</p>
+  </div>`;
+  const rows = list.length
+    ? list.map(r => `<div class="ss-row"><span>${escapeHtml(r.member)}</span><span>${soleSurvivorDate(r.date, true)}</span></div>`).join('')
+    : '<p class="record-ribbon-detail">None yet</p>';
+  const back = `<div class="record-ribbon-shape ss-face">
+    <p class="record-tile-label">Sole Survivors (${list.length})</p>
+    <div class="ss-list">${rows}</div>
+  </div>`;
+  return `<div class="flip-tile record-ribbon-tile record-ribbon-good">
+    <div class="flip-inner">
+      <div class="flip-face flip-front record-ribbon-front">${front}</div>
+      <div class="flip-face flip-back record-ribbon-back">${back}</div>
+    </div>
+  </div>`;
 }
 function perfectRoundSeasonParts(count) {
   return count
