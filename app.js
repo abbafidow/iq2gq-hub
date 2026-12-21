@@ -2684,6 +2684,82 @@ function fieldEventTotal(data, field) {
   return { total, names, codes, counts };
 }
 
+// ---------- Season outlook (v9.3, Dec 2026) ----------
+// One compact row on the Dashboard: projected MM wins, projected MM
+// earnings, MM strike rate and Tier Crashers. Everything is worked out
+// fresh from the live data on every load, so it moves every round.
+//  - MM wins = rows with an MM Return (returns are entered on one row per
+//    team, the captain's), earnings = sum of MM Return. Same rule for
+//    every season so the records compare like with like.
+//  - Projection = this season's pace per resulted round x the usual
+//    season length (median rounds of the last five finished seasons,
+//    48 when written). Once the season passes that length the projection
+//    is simply the actual total.
+//  - Strike rate = successful team MMs / resulted team MMs (TEAM_MAP for
+//    this season, TEAM_ROSTERS_BY_SEASON for last season's comparison).
+function seasonOutlookStats(seasonData, allTimeData) {
+  const cy = currentYear(allTimeData);
+  const bySeason = {};
+  allTimeData.forEach(r => {
+    const s = normalisedSeason(r.year);
+    if (!s) return;
+    const b = bySeason[s] = bySeason[s] || { wins: 0, earn: 0, rounds: new Set() };
+    if ((r.mmReturn || 0) > 0) { b.wins += 1; b.earn += r.mmReturn; }
+    if (r.win || r.loss) {
+      const d = parseDMY(r.date);
+      if (d) b.rounds.add(d.getTime());
+    }
+  });
+  const pastSeasons = Object.keys(bySeason).filter(s => !seasonEqual(s, cy)).sort((a, b) => seasonStart(a) - seasonStart(b));
+  const lastFive = pastSeasons.slice(-5).map(s => bySeason[s].rounds.size).sort((a, b) => a - b);
+  const usualRounds = lastFive.length ? lastFive[Math.floor(lastFive.length / 2)] : 48;
+  const cur = bySeason[normalisedSeason(cy)] || { wins: 0, earn: 0, rounds: new Set() };
+  const played = cur.rounds.size;
+  const scale = played ? Math.max(usualRounds, played) / played : 0;
+  const best = key => Object.entries(bySeason).reduce((top, [s, b]) => (b[key] > (top ? top.value : -1) ? { season: s, value: b[key] } : top), null);
+
+  const strike = (rows, roster) => {
+    if (!roster) return null;
+    const entries = [...computeTeamMMForRoster(rows, roster).values()].filter(e => e.memberRows.every(r => r.win || r.loss));
+    if (!entries.length) return null;
+    const won = entries.filter(e => e.successful).length;
+    return { won, total: entries.length, rate: (100 * won) / entries.length };
+  };
+  const prevSeason = pastSeasons[pastSeasons.length - 1];
+  return {
+    played, usualRounds,
+    winsNow: cur.wins, winsProj: Math.round(cur.wins * scale),
+    earnNow: cur.earn, earnProj: cur.earn * scale,
+    winsRecord: best('wins'), earnRecord: best('earn'),
+    strikeNow: strike(seasonData, TEAM_MAP_AS_ROSTER()),
+    strikePrev: prevSeason ? strike(allTimeData.filter(r => seasonEqual(r.year, prevSeason)), TEAM_ROSTERS_BY_SEASON[prevSeason]) : null,
+    prevSeason,
+    tierNow: tierCrasherCount(seasonData), tierAll: tierCrasherCount(allTimeData),
+  };
+}
+function seasonOutlookPanel(seasonData, allTimeData) {
+  const st = seasonOutlookStats(seasonData, allTimeData);
+  const dollars = n => '$' + Math.round(n || 0).toLocaleString('en-NZ');
+  const face = (label, value, detail) => `<p class="record-tile-label">${escapeHtml(label)}</p><p class="record-plaque-value">${escapeHtml(value)}</p><p class="record-plaque-detail">${escapeHtml(detail)}</p>`;
+  const tile = (front, back) => `<div class="flip-tile record-plaque-tile so-tile"><div class="flip-inner">
+      <div class="flip-face flip-front record-plaque-front">${front}</div>
+      <div class="flip-face flip-back record-plaque-back">${back}</div>
+    </div></div>`;
+  const proj = st.played ? '~' : '';
+  const tiles = [
+    tile(face('MM wins', `${proj}${st.winsProj}`, `${st.winsNow} now`),
+         face('Record', String(st.winsRecord ? st.winsRecord.value : 0), st.winsRecord ? st.winsRecord.season : '-')),
+    tile(face('Earnings', `${proj}${dollars(st.earnProj)}`, `${dollars(st.earnNow)} now`),
+         face('Record', dollars(st.earnRecord ? st.earnRecord.value : 0), st.earnRecord ? st.earnRecord.season : '-')),
+    tile(face('Strike rate', st.strikeNow ? `${st.strikeNow.rate.toFixed(1)}%` : '-', st.strikeNow ? `${st.strikeNow.won} of ${st.strikeNow.total}` : 'no MMs yet'),
+         face('Last year', st.strikePrev ? `${st.strikePrev.rate.toFixed(1)}%` : '-', st.prevSeason || '-')),
+    tile(face('Tier Crashers', String(st.tierNow), 'this season'),
+         face('All-time', String(st.tierAll), 'Tier Crashers')),
+  ];
+  return `<div class="panel"><h3>Season outlook</h3><div class="so-row">${tiles.join('')}</div>
+    <p class="so-note">~ = projected for the season: this season's pace per round &times; ~${st.usualRounds} rounds (the usual season length). Updates every round. Tap a tile to flip.</p></div>`;
+}
+
 function tierCrasherCount(data) {
   const dates = new Set(data.filter(r => r.tierKiller).map(r => r.date));
   return dates.size;
@@ -3913,22 +3989,11 @@ function financialTilesStrip(data, previousSeasonRows) {
   // not the raw `data` this function otherwise works from.
   const tkSeasonData = recordsPool(true);
   const tkAllTimeData = recordsPool(false);
-  const tierKillersCountThisYear = tierCrasherCount(tkSeasonData);
-  // (Perfect Rounds moved on to the Records page's Honour row, Oct 2026.)
-  // Hidden entirely until the event has actually happened this current
-  // syndicate year - showing a permanent "0" tile for something that may
-  // not occur most seasons reads as clutter rather than useful status;
-  // once it DOES happen this year, the tile appears (and stays visible
-  // for the rest of that season, even if the count doesn't change again).
-  const tierKillersTile = tierKillersCountThisYear
-    ? recordPlaqueTile('Tier Killers', String(tierKillersCountThisYear), String(tierCrasherCount(tkAllTimeData)), {
-        seasonDetail: leaderDetail(memberFlagLeaderboard(tkSeasonData, 'tierKiller')),
-        allTimeDetail: leaderDetail(memberFlagLeaderboard(tkAllTimeData, 'tierKiller')),
-      })
-    : '';
-  const tierKillersPanel = tierKillersTile
-    ? `<div class="panel">${recordMedalDefs()}<div class="record-row">${tierKillersTile}</div></div>`
-    : '';
+  // v9.3 (Dec 2026): Tier Crashers now sits as the last of four compact
+  // tiles in the Season outlook row (seasonOutlookPanel), always shown -
+  // replaces the old stand-alone plaque that only appeared once a crash
+  // had happened this season.
+  const tierKillersPanel = seasonOutlookPanel(tkSeasonData, tkAllTimeData);
 
   setTimeout(bindFlipTiles, 0);
   setTimeout(bindFineAckOpen, 0);

@@ -2016,3 +2016,26 @@ body.agm-presenting { overflow: hidden; }
 .celebrations.is-compact .celebration span:not(.celebration-icon) { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 .celebrations.is-compact .celebration.is-open b,
 .celebrations.is-compact .celebration.is-open span:not(.celebration-icon) { white-space: normal; overflow: visible; }
+
+/* Season outlook (v9.3): one compact row of four plaque tiles on the
+   Dashboard - MM wins, Earnings, Strike rate, Tier Crashers. */
+.so-row { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; max-width:760px; margin:0 auto; }
+.so-row .flip-tile.is-flipped { grid-column:auto; }
+.so-tile.record-plaque-tile { width:auto; height:84px; min-height:0; }
+.so-tile .flip-face { min-height:0; padding:8px 4px; justify-content:center; align-items:center; text-align:center; }
+.so-tile .record-tile-label { font-size:9.5px; margin:0 0 3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.so-tile .record-plaque-value { font-size:17px; margin:0 0 2px; line-height:1.15; }
+.so-tile .record-plaque-detail { font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.so-note { font-size:11px; color:var(--muted); max-width:640px; margin:12px auto 0; text-align:center; line-height:1.5; }
+@media (max-width:420px) {
+  .so-row { gap:5px; }
+  .so-tile.record-plaque-tile { height:92px; }
+  .so-tile .record-tile-label { white-space:normal; line-height:1.15; font-size:8.5px; }
+  .so-tile .record-plaque-detail { font-size:8.5px; }
+  .so-tile .record-plaque-value { font-size:15px; }
+}
+@media (max-width:360px) {
+  .so-row { gap:4px; }
+  .so-tile .record-plaque-value { font-size:13px; }
+  .so-tile .flip-face { padding:6px 1px; }
+}
