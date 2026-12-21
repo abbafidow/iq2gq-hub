@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at": "2026-12-20T11:28:49.494Z",
+    "generated_at": "2026-12-21T13:57:25.739Z",
     "window_days": 35,
     "source": "TheSportsDB API (season lists), via scripts/update-sports-data.js",
     "note": "kickoff is UTC. ok=false means that sport's lookup failed this run - the Hub falls back to its season dates for it."
@@ -9,34 +9,6 @@
     "EPL": {
       "ok": true,
       "games": [
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T14:00:00.000Z",
-          "time_known": true,
-          "home_team": "Brighton",
-          "away_team": "Ipswich Town"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T14:00:00.000Z",
-          "time_known": true,
-          "home_team": "Nott'm Forest",
-          "away_team": "Everton"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T14:00:00.000Z",
-          "time_known": true,
-          "home_team": "Sunderland",
-          "away_team": "Crystal Palace"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T16:30:00.000Z",
-          "time_known": true,
-          "home_team": "Arsenal",
-          "away_team": "Man United"
-        },
         {
           "date": "2026-12-21",
           "kickoff": "2026-12-21T20:00:00.000Z",
@@ -470,90 +442,6 @@
       "ok": true,
       "games": [
         {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "Green Bay Packers",
-          "away_team": "Miami Dolphins"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "Tennessee Titans",
-          "away_team": "Indianapolis Colts"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "New York Giants",
-          "away_team": "Cleveland Browns"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "Pittsburgh Steelers",
-          "away_team": "Baltimore Ravens"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "Tampa Bay Buccaneers",
-          "away_team": "New Orleans Saints"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "Washington Commanders",
-          "away_team": "Atlanta Falcons"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "Carolina Panthers",
-          "away_team": "Cincinnati Bengals"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "Houston Texans",
-          "away_team": "Jacksonville Jaguars"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T21:05:00.000Z",
-          "time_known": true,
-          "home_team": "Arizona Cardinals",
-          "away_team": "New York Jets"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T21:25:00.000Z",
-          "time_known": true,
-          "home_team": "Las Vegas Raiders",
-          "away_team": "Denver Broncos"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T21:25:00.000Z",
-          "time_known": true,
-          "home_team": "Los Angeles Rams",
-          "away_team": "Dallas Cowboys"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T01:20:00.000Z",
-          "time_known": true,
-          "home_team": "Minnesota Vikings",
-          "away_team": "Detroit Lions"
-        },
-        {
           "date": "2026-12-22",
           "kickoff": "2026-12-22T01:15:00.000Z",
           "time_known": true,
@@ -918,41 +806,6 @@
       "ok": true,
       "games": [
         {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T13:00:00.000Z",
-          "time_known": true,
-          "home_team": "Rayo Vallecano",
-          "away_team": "Málaga"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T15:15:00.000Z",
-          "time_known": true,
-          "home_team": "Celta Vigo",
-          "away_team": "Atlético Madrid"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T17:30:00.000Z",
-          "time_known": true,
-          "home_team": "Deportivo Alavés",
-          "away_team": "Elche"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T17:30:00.000Z",
-          "time_known": true,
-          "home_team": "Getafe",
-          "away_team": "Levante"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T20:00:00.000Z",
-          "time_known": true,
-          "home_team": "Deportivo de A Coruña",
-          "away_team": "Real Madrid"
-        },
-        {
           "date": "2026-12-21",
           "kickoff": "2026-12-21T20:00:00.000Z",
           "time_known": true,
@@ -1245,13 +1098,6 @@
       "ok": true,
       "games": [
         {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T20:05:00.000Z",
-          "time_known": true,
-          "home_team": "Union Bordeaux Bègles",
-          "away_team": "Section Paloise"
-        },
-        {
           "date": "2026-12-27",
           "kickoff": "2026-12-27T13:00:00.000Z",
           "time_known": true,
@@ -1407,69 +1253,6 @@
     "NHL": {
       "ok": true,
       "games": [
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T13:00:00.000Z",
-          "time_known": true,
-          "home_team": "Chicago Blackhawks",
-          "away_team": "Ottawa Senators"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T18:00:00.000Z",
-          "time_known": true,
-          "home_team": "Boston Bruins",
-          "away_team": "Philadelphia Flyers"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T22:00:00.000Z",
-          "time_known": true,
-          "home_team": "Winnipeg Jets",
-          "away_team": "Dallas Stars"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T22:00:00.000Z",
-          "time_known": true,
-          "home_team": "Detroit Red Wings",
-          "away_team": "Tampa Bay Lightning"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T23:00:00.000Z",
-          "time_known": true,
-          "home_team": "Buffalo Sabres",
-          "away_team": "Los Angeles Kings"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "Edmonton Oilers",
-          "away_team": "Anaheim Ducks"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "New Jersey Devils",
-          "away_team": "Nashville Predators"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "New York Islanders",
-          "away_team": "New York Rangers"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T01:00:00.000Z",
-          "time_known": true,
-          "home_team": "Colorado Avalanche",
-          "away_team": "Seattle Kraken"
-        },
         {
           "date": "2026-12-21",
           "kickoff": "2026-12-21T19:00:00.000Z",
@@ -3170,82 +2953,26 @@
           "time_known": true,
           "home_team": "Florida Panthers",
           "away_team": "Los Angeles Kings"
+        },
+        {
+          "date": "2027-01-25",
+          "kickoff": "2027-01-25T00:00:00.000Z",
+          "time_known": true,
+          "home_team": "Chicago Blackhawks",
+          "away_team": "Vegas Golden Knights"
+        },
+        {
+          "date": "2027-01-25",
+          "kickoff": "2027-01-25T00:00:00.000Z",
+          "time_known": true,
+          "home_team": "New Jersey Devils",
+          "away_team": "Washington Capitals"
         }
       ]
     },
     "NBA": {
       "ok": true,
       "games": [
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T20:00:00.000Z",
-          "time_known": true,
-          "home_team": "Brooklyn Nets",
-          "away_team": "Washington Wizards"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T20:30:00.000Z",
-          "time_known": true,
-          "home_team": "Toronto Raptors",
-          "away_team": "Houston Rockets"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T21:00:00.000Z",
-          "time_known": true,
-          "home_team": "Memphis Grizzlies",
-          "away_team": "Phoenix Suns"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T23:00:00.000Z",
-          "time_known": true,
-          "home_team": "Cleveland Cavaliers",
-          "away_team": "Utah Jazz"
-        },
-        {
-          "date": "2026-12-20",
-          "kickoff": "2026-12-20T23:00:00.000Z",
-          "time_known": true,
-          "home_team": "Miami Heat",
-          "away_team": "Sacramento Kings"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "Atlanta Hawks",
-          "away_team": "Oklahoma City Thunder"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T00:00:00.000Z",
-          "time_known": true,
-          "home_team": "New Orleans Pelicans",
-          "away_team": "San Antonio Spurs"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T01:00:00.000Z",
-          "time_known": true,
-          "home_team": "Boston Celtics",
-          "away_team": "Detroit Pistons"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T01:00:00.000Z",
-          "time_known": true,
-          "home_team": "Milwaukee Bucks",
-          "away_team": "Golden State Warriors"
-        },
-        {
-          "date": "2026-12-21",
-          "kickoff": "2026-12-21T03:00:00.000Z",
-          "time_known": true,
-          "home_team": "Los Angeles Clippers",
-          "away_team": "Indiana Pacers"
-        },
         {
           "date": "2026-12-22",
           "kickoff": "2026-12-22T00:00:00.000Z",
@@ -4447,15 +4174,15 @@
           "date": "2027-01-13",
           "kickoff": "2027-01-13T03:00:00.000Z",
           "time_known": true,
-          "home_team": "Portland Trail Blazers",
-          "away_team": "Orlando Magic"
+          "home_team": "Golden State Warriors",
+          "away_team": "Sacramento Kings"
         },
         {
           "date": "2027-01-13",
           "kickoff": "2027-01-13T04:00:00.000Z",
           "time_known": true,
-          "home_team": "Golden State Warriors",
-          "away_team": "Sacramento Kings"
+          "home_team": "Portland Trail Blazers",
+          "away_team": "Orlando Magic"
         },
         {
           "date": "2027-01-14",
@@ -5072,6 +4799,20 @@
           "time_known": true,
           "home_team": "Detroit Pistons",
           "away_team": "Minnesota Timberwolves"
+        },
+        {
+          "date": "2027-01-25",
+          "kickoff": "2027-01-25T00:00:00.000Z",
+          "time_known": true,
+          "home_team": "New York Knicks",
+          "away_team": "Los Angeles Clippers"
+        },
+        {
+          "date": "2027-01-25",
+          "kickoff": "2027-01-25T01:30:00.000Z",
+          "time_known": true,
+          "home_team": "Golden State Warriors",
+          "away_team": "Oklahoma City Thunder"
         }
       ]
     },
