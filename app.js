@@ -1207,8 +1207,16 @@ function teamGrossEarningsForRoster(rows, roster) {
 // completed "any season" to compare against, and it's already shown on
 // this tile's own front face), so it can never win its own "any season"
 // comparison against itself.
+// v9.2 (Dec 2026): the current season IS now included, using TEAM_MAP.
+// Gross earnings only ever go up during a season, so once a current team
+// passes the past best it has genuinely set the record and should show
+// straight away (Team Two 2026/27 passed 2025/26's record mid-season and
+// the tile kept showing the old one). Worst team still excludes the
+// current season - an in-progress total would always look worst early on.
 function bestTeamSeasonGrossEarnings(allTimeData) {
   const seasons = { ...TEAM_ROSTERS_BY_SEASON };
+  const cy = currentYear(allTimeData);
+  if (cy && !seasons[cy]) seasons[cy] = TEAM_MAP_AS_ROSTER();
   let best = null;
   Object.entries(seasons).forEach(([season, roster]) => {
     if (!season || !roster) return;
