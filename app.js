@@ -823,6 +823,33 @@ function applyFeed(json) {
   canonicalizeCasing(state.raw, 'betType');
   canonicalizeCasing(state.raw, 'name');
   canonicalizeCasing(state.raw, 'sport');
+  deriveTierKillers(state.raw);
+}
+
+// Tier Crashers (v9.1, Dec 2026): the Sheet's "Tier Killer?" column is
+// typed in by hand, so a round where a whole team lost can be missed (it
+// was for Team Four on 18/12/2026). For the CURRENT season only, flag any
+// round where every resulted real pick from one team (TEAM_MAP) lost -
+// at least 2 picks, so a stand-down still counts but a lone pick doesn't.
+// Manual flags are kept as they are; past seasons are finalised history
+// and are not changed.
+function deriveTierKillers(rows) {
+  const cy = currentYear(rows);
+  if (!cy) return;
+  const byDateTeam = {};
+  rows.forEach(r => {
+    if (!seasonEqual(r.year, cy) || !isRealPick(r)) return;
+    const team = teamOf(r.member);
+    const d = parseDMY(r.date);
+    if (!team || !d) return;
+    const k = `${d.getTime()}|${team}`;
+    (byDateTeam[k] = byDateTeam[k] || []).push(r);
+  });
+  Object.values(byDateTeam).forEach(picks => {
+    if (picks.length >= 2 && picks.every(p => p.loss)) {
+      picks.forEach(p => { if (!p.tierKiller) p.tierKiller = p.member; });
+    }
+  });
 }
 
 function feedAgeLabel(savedAt) {
